@@ -130,5 +130,7 @@
   "order.depositScan": "Quét mã để cọc trước 50% tiền hàng",
   "order.depositAmount": "Số tiền cọc",
   "order.remainingCod": "Còn lại thanh toán khi nhận hàng",
-  "order.verifyNoteCod": "FAW sẽ kiểm tra khoản cọc và gọi điện xác nhận đơn hàng. Phần còn lại bạn thanh toán cho shipper khi nhận hàng."
+  "order.verifyNoteCod": "FAW sẽ kiểm tra khoản cọc và gọi điện xác nhận đơn hàng. Phần còn lại bạn thanh toán cho shipper khi nhận hàng.",
+  "policy.tabReturn": "Đổi trả",
+  "policy.tabShipping": "Vận chuyển"
 }

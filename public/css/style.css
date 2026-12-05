@@ -3641,3 +3641,14 @@ html.intro-running:not(.intro-revealed) .section__title { animation-play-state: 
 .ship-form__row [hidden] { display: none; }
 .ship-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; font-weight: 500; }
 .ship-check input { width: auto; }
+
+/* Policy page: one row of underlined text links separated by "|" (no pill buttons) */
+.policy-tabs { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.policy-tab, .policy-tab:hover, .policy-tab.is-active {
+  background: none; border: 0; border-radius: 0; padding: 2px 0; box-shadow: none; transform: none;
+  font-size: 15px; font-weight: 600; letter-spacing: 0.03em; text-transform: none; color: rgba(255,255,255,0.7);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer;
+}
+.policy-tab:hover { color: #fff; }
+.policy-tab.is-active { color: var(--color-red); text-decoration-thickness: 2px; }
+.policy-tabs__sep { color: rgba(255,255,255,0.45); font-weight: 400; }

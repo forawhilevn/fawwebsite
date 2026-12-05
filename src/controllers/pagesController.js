@@ -86,8 +86,8 @@ async function showPolicy(req, res, next) {
       bodyClass: 'page-policy',
       activeTab: req.query.tab === 'shipping' ? 'shipping' : 'return',
       parts: {
-        return: { label: res.locals.t('nav.returnPolicy'), html: ret.html, image: ret.image },
-        shipping: { label: res.locals.t('nav.shippingPolicy'), html: ship.html, image: ship.image }
+        return: { label: res.locals.t('policy.tabReturn'), html: ret.html, image: ret.image },
+        shipping: { label: res.locals.t('policy.tabShipping'), html: ship.html, image: ship.image }
       }
     });
   } catch (err) {

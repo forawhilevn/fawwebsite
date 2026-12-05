@@ -130,5 +130,7 @@
   "order.depositScan": "Scan to pay the 50% deposit",
   "order.depositAmount": "Deposit amount",
   "order.remainingCod": "Remaining to pay on delivery",
-  "order.verifyNoteCod": "FAW will check your deposit and call to confirm your order. You pay the rest to the courier on delivery."
+  "order.verifyNoteCod": "FAW will check your deposit and call to confirm your order. You pay the rest to the courier on delivery.",
+  "policy.tabReturn": "Returns & Exchanges",
+  "policy.tabShipping": "Shipping"
 }
