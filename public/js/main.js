@@ -663,3 +663,78 @@
     // reserved for any future imperative re-init after Barba page swaps.
   };
 })();
+
+// Support form: money field shows thousand dots (450.000) while typing
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (!el.matches || !el.matches('input[data-money]')) return;
+  var digits = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  var formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (formatted === el.value) return;
+  // keep the caret after the same number of digits
+  var pos = el.selectionStart || 0;
+  var before = el.value.slice(0, pos).replace(/\D/g, '').length;
+  el.value = formatted;
+  var i = 0, seen = 0;
+  while (i < formatted.length && seen < before) { if (/\d/.test(formatted[i])) seen++; i++; }
+  try { el.setSelectionRange(i, i); } catch (err) {}
+});
+
+// Support form: preview the chosen photos; picking again adds to the list, × removes one
+(function () {
+  var store = new WeakMap();
+  function canEdit() { try { return typeof DataTransfer !== 'undefined' && !!new DataTransfer().items; } catch (e) { return false; } }
+  function render(input) {
+    var box = input.parentNode.querySelector('[data-proof-thumbs]');
+    if (!box) return;
+    var files = store.get(input) || Array.prototype.slice.call(input.files || []);
+    box.innerHTML = '';
+    box.hidden = !files.length;
+    files.forEach(function (f, idx) {
+      var cell = document.createElement('div');
+      cell.className = 'proof-thumb';
+      var img = document.createElement('img');
+      img.alt = f.name;
+      var url = URL.createObjectURL(f);
+      img.onload = function () { URL.revokeObjectURL(url); };
+      img.src = url;
+      cell.appendChild(img);
+      if (canEdit()) {
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'proof-thumb__x';
+        x.setAttribute('aria-label', 'Remove');
+        x.innerHTML = '&times;';
+        x.addEventListener('click', function () {
+          var list = (store.get(input) || []).slice();
+          list.splice(idx, 1);
+          setFiles(input, list);
+        });
+        cell.appendChild(x);
+      }
+      box.appendChild(cell);
+    });
+  }
+  function setFiles(input, list) {
+    store.set(input, list);
+    if (canEdit()) {
+      var dt = new DataTransfer();
+      list.forEach(function (f) { dt.items.add(f); });
+      input.files = dt.files;
+    }
+    render(input);
+  }
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches('input[data-proof-input]')) return;
+    var picked = Array.prototype.slice.call(input.files || []).filter(function (f) { return /^image\//.test(f.type) || !f.type; });
+    if (!canEdit()) { store.set(input, picked); render(input); return; }
+    var max = parseInt(input.getAttribute('data-max'), 10) || 10;
+    var list = (store.get(input) || []).slice();
+    picked.forEach(function (f) {
+      if (list.length >= max) return;
+      if (!list.some(function (g) { return g.name === f.name && g.size === f.size && g.lastModified === f.lastModified; })) list.push(f);
+    });
+    setFiles(input, list);
+  });
+})();

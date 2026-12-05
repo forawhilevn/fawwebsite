@@ -113,7 +113,7 @@
             <p class="track-card__muted" style="margin-bottom:14px;"><%= t('complaint.pay.hint') %></p>
             <div class="form-field">
               <label><%= t('complaint.pay.amount') %></label>
-              <input type="text" name="payAmount" value="<%= form.payAmount || '' %>" maxlength="40" inputmode="numeric" />
+              <input type="text" name="payAmount" value="<%= form.payAmount || '' %>" maxlength="40" inputmode="numeric" data-money />
             </div>
             <div class="form-field">
               <label><%= t('complaint.pay.time') %></label>
@@ -137,7 +137,8 @@
             </div>
             <div class="form-field">
               <label><%= t('track.complaint.proof') %></label>
-              <input type="file" name="proof" accept="image/*" multiple />
+              <input type="file" name="proof" accept="image/*" multiple data-proof-input data-max="10" />
+              <div class="proof-thumbs" data-proof-thumbs hidden></div>
               <p class="field-hint"><%= t('track.complaint.proofHint') %></p>
             </div>
           </section>
