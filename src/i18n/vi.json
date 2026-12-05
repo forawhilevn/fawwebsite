@@ -188,7 +188,7 @@
   "track.complaint.contact": "Email hoặc số điện thoại",
   "track.complaint.reason": "Vấn đề bạn gặp",
   "track.complaint.choose": "Chọn vấn đề",
-  "track.complaint.message": "Mô tả chi tiết",
+  "track.complaint.message": "Mô tả chi tiết (không bắt buộc)",
   "track.complaint.send": "Gửi yêu cầu",
   "track.complaint.sent": "FAW đã nhận được yêu cầu hỗ trợ của bạn và sẽ liên hệ lại sớm nhất.",
   "track.complaint.err": "Vui lòng nhập đủ họ tên, email hoặc số điện thoại hợp lệ, chọn vấn đề và mô tả (tối thiểu 10 ký tự).",

@@ -180,7 +180,7 @@ async function submitComplaint(req, res, next) {
     if (phone && !/^(\+?84|0)\d{8,10}$/.test(phone.replace(/[\s.\-]/g, ''))) errors.push(t('complaint.err.phone'));
     if (!reasonRow) errors.push(t('complaint.err.reason'));
     if (!resolutionRow) errors.push(t('complaint.err.resolution'));
-    if (message.length < 10) errors.push(t('complaint.err.message'));
+    // the description is optional
     if (req.proofError || req.proofRejected) errors.push(t('track.complaint.errImage'));
     if (errors.length) {
       priv.remove(files);

@@ -3864,3 +3864,34 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 .proof-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .proof-thumb__x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 16px; line-height: 24px; text-align: center; cursor: pointer; padding: 0; }
 .proof-thumb__x:hover { background: #eb252a; }
+
+/* track order / support on phones: tighter gaps header -> title -> intro */
+@media (max-width: 640px) {
+  .page-shell:has(> .track) { padding-top: 0; }
+  body[data-barba="wrapper"]:not(.page-home):not(.page-product) main .track .page-title.has-top-accent { padding-top: 0.18em; }
+  .track .page-title { margin-bottom: 14px; }
+}
+
+/* admin complaints: compact list + details row; options page */
+.cmp-table td.nowrap, .cmp-table th { white-space: nowrap; }
+.cmp-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.cmp-actions form { margin: 0; }
+.cmp-actions .admin-btn { white-space: nowrap; padding: 6px 12px; font-size: 12px; }
+.cmp-row.is-done td { opacity: .65; }
+.cmp-detail > td { background: #fafafa; }
+.cmp-dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 4px 0; font-size: 13px; }
+.cmp-dl dt { font-weight: 700; color: #71717a; }
+.cmp-dl dd { margin: 0; overflow-wrap: anywhere; }
+.cmp-dl dd.pre { white-space: pre-wrap; }
+.cmp-imgs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cmp-imgs img { width: 84px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; display: block; }
+.admin-btn.cmp-opt-btn { display: inline-block; background: #eb252a; border-color: #eb252a; color: #fff; box-shadow: 0 4px 14px rgba(235,37,42,.3); }
+.admin-btn.cmp-opt-btn:hover { background: #c81d22; border-color: #c81d22; }
+.opt-del { padding: 5px 12px; font-size: 12px; }
+.opt-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; padding: 14px 0; background: linear-gradient(to top, #f4f4f5 70%, rgba(244,244,245,0)); }
+@media (max-width: 900px) {
+  .cmp-table td.nowrap { white-space: normal; }
+  .cmp-actions { flex-direction: column; align-items: stretch; }
+  .cmp-dl { grid-template-columns: 1fr; }
+}
+.opt-table th { white-space: nowrap; }

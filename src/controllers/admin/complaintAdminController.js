@@ -71,7 +71,14 @@ async function showOptions(req, res, next) {
 
 async function saveOptions(req, res, next) {
   try {
-    await options.saveKind(req.params.kind, req.body);
+    if (req.params.kind) {
+      await options.saveKind(req.params.kind, req.body);
+    } else {
+      // one form for the whole page: { reason: {opt, nw}, resolution: {opt, nw} }
+      for (const kind of options.KINDS) {
+        if (req.body && req.body[kind]) await options.saveKind(kind, req.body[kind]);
+      }
+    }
     res.redirect('/admin/khieu-nai/tuy-chon?saved=1');
   } catch (err) {
     next(err);

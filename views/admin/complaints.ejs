@@ -11,42 +11,59 @@
   <%- include('../partials/admin-sidebar') %>
   <main class="admin-main">
     <h1 style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">Khiếu nại <% if (newCount > 0) { %><span class="admin-badge admin-badge--pending"><%= newCount %> mới</span><% } %></h1>
-    <p><a class="admin-btn admin-btn--outline" href="/admin/khieu-nai/tuy-chon" style="display:inline-block;">Chỉnh danh sách vấn đề / mong muốn</a></p>
+    <p><a class="admin-btn cmp-opt-btn" href="/admin/khieu-nai/tuy-chon">✎ Chỉnh danh sách vấn đề / mong muốn</a></p>
     <div class="admin-card">
-      <table class="admin-table">
-        <thead><tr><th>Thời gian</th><th>Mã đơn</th><th>Khách hàng</th><th>Liên hệ</th><th>Vấn đề</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr></thead>
+      <table class="admin-table cmp-table">
+        <thead><tr><th>Thời gian</th><th>Mã đơn</th><th>Khách hàng</th><th>Vấn đề</th><th>Trạng thái</th><th></th></tr></thead>
         <tbody>
           <% complaints.forEach(function (c) { %>
-            <tr>
-              <td style="white-space:nowrap;"><%= c.created_at ? new Date(c.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '' %></td>
-              <td><% if (c.orderExists) { %><a href="/admin/don-hang/<%= c.order_id %>"><%= c.order_code %></a><% } else { %><%= c.order_code %><% } %></td>
-              <td><%= c.customer_name %></td>
-              <td><%= c.contact %><% if (c.phone) { %><br><%= c.phone %><% } %></td>
-              <td><%= c.reasonLabel %><% if (c.resolutionLabel) { %><br><small style="opacity:.7;">Mong muốn: <%= c.resolutionLabel %></small><% } %></td>
-              <td style="white-space:pre-wrap; max-width:360px; overflow-wrap:anywhere;"><%= c.message %><% if (c.items_text) { %>
-
-<b>Sản phẩm:</b>
-<%= c.items_text %><% } %><% if (c.pay_info) { %>
-
-<b>Chuyển khoản:</b>
-<%= c.pay_info %><% } %><% if (c.imageList && c.imageList.length) { %>
-                <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; white-space:normal;">
-                  <% c.imageList.forEach(function (img) { %><a href="/admin/khieu-nai/anh/<%= img %>" target="_blank" rel="noopener"><img src="/admin/khieu-nai/anh/<%= img %>" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #ddd;" /></a><% }); %>
-                </div><% } %></td>
+            <tr class="cmp-row<%= c.status === 'handled' ? ' is-done' : '' %>">
+              <td class="nowrap"><%= c.created_at ? new Date(c.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '' %></td>
+              <td class="nowrap"><% if (c.orderExists) { %><a href="/admin/don-hang/<%= c.order_id %>"><%= c.order_code %></a><% } else { %><%= c.order_code %><% } %></td>
+              <td class="nowrap"><%= c.customer_name %></td>
+              <td class="nowrap"><%= c.reasonLabel %></td>
               <td><span class="admin-badge admin-badge--<%= c.status === 'handled' ? 'completed' : 'pending' %>"><%= c.status === 'handled' ? 'Đã xử lý' : 'Mới' %></span></td>
-              <td>
+              <td class="cmp-actions">
+                <button type="button" class="admin-btn admin-btn--outline" data-cmp-toggle="<%= c.id %>" aria-expanded="false">Chi tiết</button>
                 <form action="/admin/khieu-nai/<%= c.id %>/xu-ly" method="post">
                   <button type="submit" class="admin-btn admin-btn--outline"><%= c.status === 'handled' ? 'Mở lại' : 'Đã xử lý' %></button>
                 </form>
               </td>
             </tr>
+            <tr class="cmp-detail" id="cmp-detail-<%= c.id %>" hidden>
+              <td colspan="6">
+                <dl class="cmp-dl">
+                  <dt>Email</dt><dd><%= c.contact %></dd>
+                  <% if (c.phone) { %><dt>Điện thoại</dt><dd><%= c.phone %></dd><% } %>
+                  <% if (c.resolutionLabel) { %><dt>Mong muốn</dt><dd><%= c.resolutionLabel %></dd><% } %>
+                  <% if (c.items_text) { %><dt>Sản phẩm</dt><dd class="pre"><%= c.items_text %></dd><% } %>
+                  <% if (c.pay_info) { %><dt>Chuyển khoản</dt><dd class="pre"><%= c.pay_info %></dd><% } %>
+                  <dt>Mô tả</dt><dd class="pre"><%= c.message || '(khách không viết mô tả)' %></dd>
+                  <% if (c.imageList && c.imageList.length) { %>
+                  <dt>Hình</dt><dd class="cmp-imgs"><% c.imageList.forEach(function (img) { %><a href="/admin/khieu-nai/anh/<%= img %>" target="_blank" rel="noopener"><img src="/admin/khieu-nai/anh/<%= img %>" alt="" loading="lazy" /></a><% }); %></dd>
+                  <% } %>
+                </dl>
+              </td>
+            </tr>
           <% }); %>
           <% if (complaints.length === 0) { %>
-            <tr><td colspan="8">Chưa có khiếu nại nào.</td></tr>
+            <tr><td colspan="6">Chưa có khiếu nại nào.</td></tr>
           <% } %>
         </tbody>
       </table>
     </div>
+    <script>
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-cmp-toggle]');
+        if (!b) return;
+        var row = document.getElementById('cmp-detail-' + b.getAttribute('data-cmp-toggle'));
+        if (!row) return;
+        var open = row.hidden;
+        row.hidden = !open;
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.textContent = open ? 'Ẩn chi tiết' : 'Chi tiết';
+      });
+    </script>
   </main>
 </div>
 </body>

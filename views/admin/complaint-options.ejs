@@ -13,41 +13,47 @@
     <h1>Tuỳ chọn khiếu nại</h1>
     <p><a href="/admin/khieu-nai">← Về danh sách khiếu nại</a></p>
     <% if (saved) { %><div class="admin-notice admin-notice--success">Đã lưu.</div><% } %>
-    <p class="admin-hint">Các danh sách này hiện trong form khiếu nại của khách. Đổi tên, sắp xếp (số nhỏ hiện trước), tắt "Hiện" để ẩn, hoặc tích "Xoá". Khiếu nại cũ vẫn giữ nguyên nội dung khách đã chọn.</p>
+    <p class="admin-hint">Các danh sách này hiện trong form Hỗ trợ của khách. Đổi tên, sắp xếp (số nhỏ hiện trước), bỏ tích "Hiện" để ẩn, hoặc bấm "Xoá". Bấm <strong>Lưu tất cả</strong> để lưu mọi thay đổi trên trang. Khiếu nại cũ vẫn giữ nguyên nội dung khách đã chọn.</p>
 
+    <form action="/admin/khieu-nai/tuy-chon" method="post" class="opt-form">
     <% [
       { kind: 'reason', title: 'Vấn đề khách gặp', rows: reasons },
       { kind: 'resolution', title: 'Mong muốn xử lý', rows: resolutions }
     ].forEach(function (g) { %>
     <div class="admin-card">
       <h2 class="admin-card__title"><%= g.title %></h2>
-      <form action="/admin/khieu-nai/tuy-chon/<%= g.kind %>" method="post">
-        <table class="admin-table opt-table">
-          <thead><tr><th style="width:70px;">Thứ tự</th><th>Tên tiếng Việt</th><th>Tên tiếng Anh</th><th style="width:60px;">Hiện</th><th style="width:60px;">Xoá</th></tr></thead>
-          <tbody>
-            <% g.rows.forEach(function (o) { %>
-              <tr>
-                <td><input type="text" inputmode="numeric" name="opt[<%= o.id %>][sort]" value="<%= o.sort_order %>" /></td>
-                <td><input type="text" name="opt[<%= o.id %>][vi]" value="<%= o.label_vi %>" maxlength="160" /></td>
-                <td><input type="text" name="opt[<%= o.id %>][en]" value="<%= o.label_en || '' %>" maxlength="160" /></td>
-                <td style="text-align:center;"><input type="hidden" name="opt[<%= o.id %>][active]" value="0" /><input type="checkbox" name="opt[<%= o.id %>][active]" value="1" <%= o.is_active ? 'checked' : '' %> /></td>
-                <td style="text-align:center;"><input type="checkbox" name="opt[<%= o.id %>][del]" value="1" /></td>
-              </tr>
-            <% }); %>
-            <% for (var n = 0; n < 3; n++) { %>
-              <tr class="opt-new">
-                <td style="opacity:.5; text-align:center;">mới</td>
-                <td><input type="text" name="nw[<%= n %>][vi]" placeholder="Thêm lựa chọn mới (tiếng Việt)" maxlength="160" /></td>
-                <td><input type="text" name="nw[<%= n %>][en]" placeholder="English (không bắt buộc)" maxlength="160" /></td>
-                <td></td><td></td>
-              </tr>
-            <% } %>
-          </tbody>
-        </table>
-        <button type="submit" class="admin-btn" style="margin-top:14px;">Lưu "<%= g.title %>"</button>
-      </form>
+      <table class="admin-table opt-table">
+        <thead><tr><th style="width:70px;">Thứ tự</th><th>Tên tiếng Việt</th><th>Tên tiếng Anh</th><th style="width:60px; text-align:center;">Hiện</th><th style="width:80px;"></th></tr></thead>
+        <tbody>
+          <% g.rows.forEach(function (o) { %>
+            <tr>
+              <td><input type="text" inputmode="numeric" name="<%= g.kind %>[opt][<%= o.id %>][sort]" value="<%= o.sort_order %>" /></td>
+              <td><input type="text" name="<%= g.kind %>[opt][<%= o.id %>][vi]" value="<%= o.label_vi %>" maxlength="160" /></td>
+              <td><input type="text" name="<%= g.kind %>[opt][<%= o.id %>][en]" value="<%= o.label_en || '' %>" maxlength="160" /></td>
+              <td style="text-align:center;"><input type="hidden" name="<%= g.kind %>[opt][<%= o.id %>][active]" value="0" /><input type="checkbox" name="<%= g.kind %>[opt][<%= o.id %>][active]" value="1" <%= o.is_active ? 'checked' : '' %> /></td>
+              <td style="text-align:center;">
+                <button type="submit" name="<%= g.kind %>[opt][<%= o.id %>][del]" value="1" class="admin-btn admin-btn--danger opt-del"
+                  onclick="return confirm('Xoá &quot;<%= String(o.label_vi).replace(/["'\\]/g, '') %>&quot;? Các thay đổi khác trên trang cũng sẽ được lưu.');">Xoá</button>
+              </td>
+            </tr>
+          <% }); %>
+          <% for (var n = 0; n < 3; n++) { %>
+            <tr class="opt-new">
+              <td style="opacity:.5; text-align:center;">mới</td>
+              <td><input type="text" name="<%= g.kind %>[nw][<%= n %>][vi]" placeholder="Thêm lựa chọn mới (tiếng Việt)" maxlength="160" /></td>
+              <td><input type="text" name="<%= g.kind %>[nw][<%= n %>][en]" placeholder="English (không bắt buộc)" maxlength="160" /></td>
+              <td></td><td></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
     </div>
     <% }); %>
+    <div class="opt-savebar">
+      <button type="submit" class="admin-btn">Lưu tất cả</button>
+      <a href="/admin/khieu-nai" class="admin-btn admin-btn--outline">Huỷ</a>
+    </div>
+    </form>
   </main>
 </div>
 </body>

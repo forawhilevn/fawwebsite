@@ -188,7 +188,7 @@
   "track.complaint.contact": "Email or phone number",
   "track.complaint.reason": "What happened",
   "track.complaint.choose": "Choose an issue",
-  "track.complaint.message": "Details",
+  "track.complaint.message": "Details (optional)",
   "track.complaint.send": "Send request",
   "track.complaint.sent": "FAW has received your request and will contact you soon.",
   "track.complaint.err": "Please enter your name, a valid email or phone number, choose an issue and describe it (at least 10 characters).",

@@ -122,6 +122,7 @@ router.post('/don-hang/:id/huy-thanh-toan', orderAdminController.markUnpaid);
 
 router.get('/khieu-nai', complaintAdminController.listComplaints);
 router.get('/khieu-nai/tuy-chon', complaintAdminController.showOptions);
+router.post('/khieu-nai/tuy-chon', complaintAdminController.saveOptions);
 router.post('/khieu-nai/tuy-chon/:kind', complaintAdminController.saveOptions);
 router.get('/khieu-nai/anh/:file', complaintAdminController.serveProof);
 router.post('/khieu-nai/:id/xu-ly', complaintAdminController.toggleHandled);
