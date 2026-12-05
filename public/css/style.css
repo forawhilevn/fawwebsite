@@ -3899,3 +3899,7 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 /* home banner: scroll hint sits in the banner, centred, just above the dots */
 .home-scrollhint { position: absolute; left: 50%; bottom: 52px; z-index: 4; }
 @media (max-width: 900px) { .pdp-scrollhint.home-scrollhint { display: flex; bottom: 40px; } }
+
+/* home: gap sub-banners -> "All products" title = gap title -> product grid */
+.page-home .sub-banners + .section { padding-top: calc(var(--space-7) - 20px); }
+@media (max-width: 640px) { .page-home .sub-banners + .section { padding-top: calc(var(--space-7) - 28px); } }
