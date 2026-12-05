@@ -314,8 +314,8 @@ const PAY_COPY = {
     full: (a) => 'FAW xác nhận đã nhận được 100% thanh toán cho đơn hàng (' + a + ').',
     deposit: (p, a, r) => 'FAW xác nhận đã nhận được khoản thanh toán cọc' + (p ? ' ' + p + '%' : '') + ' (' + a + '). Chi phí còn lại (' + r + ') sẽ được thanh toán khi nhận hàng.',
     codOnly: (a) => 'Bạn thanh toán ' + a + ' khi nhận hàng.',
-    unpaid: 'FAW chưa ghi nhận khoản thanh toán nào cho đơn hàng này. Nếu bạn đã chuyển khoản, vui lòng gửi khiếu nại kèm hình biên lai.',
-    complaint: 'Nếu có khiếu nại, vui lòng truy cập link:'
+    unpaid: 'FAW chưa ghi nhận khoản thanh toán nào cho đơn hàng này. Nếu bạn đã chuyển khoản, vui lòng gửi yêu cầu hỗ trợ kèm hình biên lai.',
+    complaint: 'Nếu cần hỗ trợ, vui lòng truy cập link:'
   },
   en: {
     title: 'Payment confirmation',
@@ -357,7 +357,7 @@ async function sendShippingUpdate(orderId) {
     } else {
       payMsg = pc.unpaid;
     }
-    const complaintLink = base + (order.locale === 'en' ? '/en' : '') + '/complaint?code=' + encodeURIComponent(order.order_code);
+    const complaintLink = base + (order.locale === 'en' ? '/en' : '') + '/support?code=' + encodeURIComponent(order.order_code);
     const sumShip = summaryBlock(order, items, COPY[lang]);
     const html =
       '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
@@ -435,7 +435,7 @@ async function sendComplaint(complaintId) {
       replyTo: isMail ? c.contact : undefined }));
     if (isMail) {
       const en = c.locale === 'en';
-      const title = en ? 'We received your request' : 'FAW đã nhận được khiếu nại của bạn';
+      const title = en ? 'We received your request' : 'FAW đã nhận được yêu cầu hỗ trợ của bạn';
       const body = en ? 'Thank you. Our team will review order ' + c.order_code + ' and get back to you as soon as possible.'
                       : 'Cảm ơn bạn. FAW sẽ kiểm tra đơn hàng ' + c.order_code + ' và liên hệ lại với bạn sớm nhất.';
       const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +

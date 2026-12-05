@@ -17,9 +17,11 @@ router.get('/shop', shopController.showShop);
 router.get('/shop/:categorySlug', shopController.showShop);
 router.get('/product/:slug', productController.showProduct);
 
-router.get('/archive', pagesController.showArchive);
+router.get('/lookbook', pagesController.showArchive);
+router.get('/archive', (req, res) => res.redirect(301, req.baseUrl + '/lookbook'));
 router.get('/lifestyle', pagesController.showLifestyle);
-router.get('/stores', storesController.showStores);
+router.get('/stockist', storesController.showStores);
+router.get('/stores', (req, res) => res.redirect(301, req.baseUrl + '/stockist'));
 router.get('/p/:slug', pageController.showCustom);
 router.get('/about', pagesController.showAbout);
 router.get('/policy', pagesController.showPolicy);
@@ -40,10 +42,13 @@ router.post('/checkout', checkoutController.checkoutValidators, checkoutControll
 router.get('/order/:code', checkoutController.showConfirmation);
 
 router.get('/track', trackController.showTrack);
-router.get('/complaint', trackController.showComplaint);
+router.get('/support', trackController.showComplaint);
+router.post('/support', trackController.uploadProof, trackController.submitComplaint);
+// old addresses of the support form keep working
+const toSupport = (req, res) => res.redirect(301, req.baseUrl + '/support' + (req.query.code ? '?code=' + encodeURIComponent(String(req.query.code)) : ''));
+router.get('/complaint', toSupport);
 router.post('/complaint', trackController.uploadProof, trackController.submitComplaint);
-// old address of the complaint form keeps working
-router.get('/track/complaint', (req, res) => res.redirect(301, req.baseUrl + '/complaint' + (req.query.code ? '?code=' + encodeURIComponent(String(req.query.code)) : '')));
+router.get('/track/complaint', toSupport);
 router.post('/track/complaint', trackController.uploadProof, trackController.submitComplaint);
 
 module.exports = router;

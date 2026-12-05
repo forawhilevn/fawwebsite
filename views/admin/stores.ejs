@@ -15,7 +15,7 @@
     <% var e = Object.assign({}, editing || {}, (typeof prefill !== 'undefined' && prefill) ? prefill : {}); %>
 
     <div class="admin-card" id="store-form">
-      <h2 class="admin-card__title"><%= editing ? 'Sửa cửa hàng' : 'Thêm cửa hàng' %> <span>Hiển thị ở trang <a href="/stores" target="_blank">/stores</a></span></h2>
+      <h2 class="admin-card__title"><%= editing ? 'Sửa cửa hàng' : 'Thêm cửa hàng' %> <span>Hiển thị ở trang <a href="/stockist" target="_blank">/stockist</a></span></h2>
       <form action="<%= editing ? '/admin/dai-ly/' + e.id + '/sua' : '/admin/dai-ly/moi' %>" method="post" enctype="multipart/form-data" class="admin-form">
         <div style="display:flex; gap:16px; flex-wrap:wrap;">
           <div style="flex:1; min-width:220px;"><label>Tên (VI) *</label><input type="text" name="nameVi" value="<%= e.name_vi || '' %>" required /></div>

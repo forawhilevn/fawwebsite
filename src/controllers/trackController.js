@@ -148,7 +148,7 @@ async function submitComplaint(req, res, next) {
     const prefix = res.locals.locale === 'en' ? '/en' : '';
     const b = req.body;
     const code = cleanCode(b.code);
-    const base = `${prefix}/complaint?code=${encodeURIComponent(code)}`;
+    const base = `${prefix}/support?code=${encodeURIComponent(code)}`;
     const files = savedNames(req);
     if (String(b.website || '').trim()) { priv.remove(files); return res.redirect(base + '&sent=1'); } // honeypot
     if (limited(req, 'complaint', 5, 60 * 60 * 1000)) { priv.remove(files); return res.redirect(base + '&err=many'); }

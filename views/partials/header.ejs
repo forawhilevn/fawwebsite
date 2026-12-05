@@ -3,8 +3,8 @@
   var navPath = typeof currentPath === 'string' ? currentPath : '/';
   function navActive(base) { return navPath === base || navPath.indexOf(base + '/') === 0; }
   var shopActive = navActive('/shop') || navActive('/product');
-  var galleryActive = navActive('/lifestyle') || navActive('/archive');
-  var contactActive = navActive('/about') || navActive('/policy') || navActive('/shipping-policy') || navActive('/return-policy') || navActive('/track') || navActive('/complaint');
+  var galleryActive = navActive('/lifestyle') || navActive('/lookbook');
+  var contactActive = navActive('/about') || navActive('/policy') || navActive('/shipping-policy') || navActive('/return-policy') || navActive('/track') || navActive('/support');
   var lifeLabel = (typeof lifeTitle !== 'undefined' && lifeTitle) ? lifeTitle : 'Lifestyle';
 %>
 <% if (typeof siteClosedPreview !== 'undefined' && siteClosedPreview) { %>
@@ -35,10 +35,10 @@
         </button>
         <div class="nav-dd__menu" data-nav-dd-menu>
           <a href="<%= pfx %>/lifestyle" class="<%= navActive('/lifestyle') ? 'is-active' : '' %>"><%= lifeLabel %></a>
-          <a href="<%= pfx %>/archive" class="<%= navActive('/archive') ? 'is-active' : '' %>"><%= t('nav.lookbook') %></a>
+          <a href="<%= pfx %>/lookbook" class="<%= navActive('/lookbook') ? 'is-active' : '' %>"><%= t('nav.lookbook') %></a>
         </div>
       </div>
-      <a href="<%= pfx %>/stores" class="<%= navActive('/stores') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
+      <a href="<%= pfx %>/stockist" class="<%= navActive('/stockist') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
       <div class="nav-dd<%= contactActive ? ' is-current' : '' %>" data-nav-dd>
         <button type="button" class="nav-dd__btn<%= contactActive ? ' is-active' : '' %>" data-nav-dd-btn aria-expanded="false" aria-haspopup="true">
           <%= t('nav.contact') %>
@@ -46,7 +46,7 @@
         </button>
         <div class="nav-dd__menu" data-nav-dd-menu>
           <a href="<%= pfx %>/track" class="<%= navActive('/track') ? 'is-active' : '' %>"><%= t('nav.track') %></a>
-          <a href="<%= pfx %>/complaint" class="<%= navActive('/complaint') ? 'is-active' : '' %>"><%= t('nav.complaint') %></a>
+          <a href="<%= pfx %>/support" class="<%= navActive('/support') ? 'is-active' : '' %>"><%= t('nav.complaint') %></a>
           <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
           <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
         </div>
@@ -74,10 +74,10 @@
       </button>
       <div class="mnav-dd__list">
         <a href="<%= pfx %>/lifestyle" class="<%= navActive('/lifestyle') ? 'is-active' : '' %>"><%= lifeLabel %></a>
-        <a href="<%= pfx %>/archive" class="<%= navActive('/archive') ? 'is-active' : '' %>"><%= t('nav.lookbook') %></a>
+        <a href="<%= pfx %>/lookbook" class="<%= navActive('/lookbook') ? 'is-active' : '' %>"><%= t('nav.lookbook') %></a>
       </div>
     </div>
-    <a href="<%= pfx %>/stores" class="<%= navActive('/stores') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
+    <a href="<%= pfx %>/stockist" class="<%= navActive('/stockist') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
     <div class="mnav-dd<%= contactActive ? ' is-open is-current' : '' %>" data-mnav-dd>
       <button type="button" class="mnav-dd__btn<%= contactActive ? ' is-active' : '' %>" data-mnav-dd-btn aria-expanded="<%= contactActive ? 'true' : 'false' %>">
         <%= t('nav.contact') %>
@@ -85,7 +85,7 @@
       </button>
       <div class="mnav-dd__list">
         <a href="<%= pfx %>/track" class="<%= navActive('/track') ? 'is-active' : '' %>"><%= t('nav.track') %></a>
-        <a href="<%= pfx %>/complaint" class="<%= navActive('/complaint') ? 'is-active' : '' %>"><%= t('nav.complaint') %></a>
+        <a href="<%= pfx %>/support" class="<%= navActive('/support') ? 'is-active' : '' %>"><%= t('nav.complaint') %></a>
         <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
         <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
       </div>
