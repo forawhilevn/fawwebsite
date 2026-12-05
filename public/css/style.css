@@ -3778,3 +3778,10 @@ html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child .
 @keyframes pdpHintArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .pdp-scrollhint svg { animation: none; } }
 @media (max-width: 900px) { .pdp-scrollhint { display: none; } }
+
+/* admin order page: status row aligned on one line, tidy shipping card heading */
+.order-actions { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+.order-actions form { margin: 0; display: flex; gap: 10px; align-items: flex-end; }
+.order-actions label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+.order-actions select { height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; }
+.order-actions .admin-btn { height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0 18px; white-space: nowrap; }

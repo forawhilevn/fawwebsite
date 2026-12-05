@@ -53,8 +53,8 @@
     <% } %>
 
     <div class="admin-card">
-      <h2 style="margin-top:0; font-size:16px;">Vận chuyển &amp; mã vận đơn</h2>
-      <p class="admin-hint" style="margin-top:-4px;">Sau khi gửi hàng qua đơn vị vận chuyển, nhập mã vận đơn rồi bấm lưu. Bật ô gửi email để khách nhận tin nhắn thứ hai gồm đơn vị vận chuyển và mã vận đơn.</p>
+      <h2 style="margin:0 0 8px; font-size:16px;">Vận chuyển &amp; mã vận đơn</h2>
+      <p class="admin-hint" style="margin:0 0 18px;">Sau khi gửi hàng qua đơn vị vận chuyển, nhập mã vận đơn rồi bấm lưu. Bật ô gửi email để khách nhận tin nhắn thứ hai gồm đơn vị vận chuyển và mã vận đơn.</p>
       <% var isOther = order.carrier && carriers.indexOf(order.carrier) === -1; %>
       <form action="/admin/don-hang/<%= order.id %>/van-chuyen" method="post" class="admin-form ship-form">
         <div class="ship-form__row">
@@ -85,10 +85,10 @@
       </form>
     </div>
 
-    <div class="admin-card" style="display:flex; gap:24px; flex-wrap: wrap;">
-      <form action="/admin/don-hang/<%= order.id %>/trang-thai" method="post" style="display:flex; gap:8px; align-items:flex-end;">
+    <div class="admin-card order-actions">
+      <form action="/admin/don-hang/<%= order.id %>/trang-thai" method="post">
         <div>
-          <label style="display:block; font-size:12px; margin-bottom:4px;">Trạng thái đơn hàng</label>
+          <label>Trạng thái đơn hàng</label>
           <select name="status">
             <% statuses.forEach(function(s) { %>
               <option value="<%= s %>" <%= order.status === s ? 'selected' : '' %>><%= s %></option>
@@ -100,7 +100,7 @@
 
       <% if (order.payment_status === 'unpaid') { %>
         <form action="/admin/don-hang/<%= order.id %>/thanh-toan" method="post">
-          <button type="submit" class="admin-btn" style="background:#166534; border-color:#166534;"><%= hasDeposit ? 'Đánh dấu đã nhận cọc' : 'Đánh dấu đã thanh toán' %></button>
+          <button type="submit" class="admin-btn" style="background:#166534; border-color:#166534; color:#fff;"><%= hasDeposit ? 'Đánh dấu đã nhận cọc' : 'Đánh dấu đã thanh toán' %></button>
         </form>
       <% } else { %>
         <form action="/admin/don-hang/<%= order.id %>/huy-thanh-toan" method="post">

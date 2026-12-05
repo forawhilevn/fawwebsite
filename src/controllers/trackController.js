@@ -7,7 +7,7 @@ const { ensureOrderShippingSchema, ensureOrderDepositSchema, ensureComplaintSche
 
 const STEPS = ['pending', 'confirmed', 'shipping', 'completed'];
 const REASONS = ['paidNotConfirmed', 'notReceived', 'late', 'damaged', 'wrongItem', 'size', 'payment', 'other'];
-const RESOLUTIONS = ['confirmPayment', 'resend', 'exchange', 'refund', 'advice'];
+const RESOLUTIONS = ['confirmPayment', 'resend', 'exchange', 'advice'];
 
 // Tiny in-memory throttle (per IP) so order codes cannot be guessed in bulk and the form cannot be spammed.
 const hits = new Map();
@@ -34,8 +34,8 @@ const proofUpload = multer({
     if (!ok) req.proofRejected = true;
     cb(null, ok);
   },
-  limits: { fileSize: 8 * 1024 * 1024, files: 3 }
-}).array('proof', 3);
+  limits: { fileSize: 8 * 1024 * 1024, files: 10 }
+}).array('proof', 10);
 
 function uploadProof(req, res, next) {
   proofUpload(req, res, (err) => {

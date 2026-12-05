@@ -344,7 +344,19 @@ async function sendComplaint(complaintId) {
     let files = [];
     try { files = JSON.parse(c.images || '[]'); } catch (e) { files = []; }
     const priv = require('../utils/privateStorage');
-    const attachments = files.map((n) => ({ filename: n, path: priv.filePath(n) })).filter((x) => x.path);
+    // Gmail refuses messages over ~25MB: attach photos only while the total stays small; all of them stay viewable in the admin
+    const fsx = require('fs');
+    let used = 0;
+    const attachments = [];
+    files.forEach((n) => {
+      const p = priv.filePath(n);
+      if (!p) return;
+      let size = 0;
+      try { size = fsx.statSync(p).size; } catch (e) { return; }
+      if (used + size > 16 * 1024 * 1024) return;
+      used += size;
+      attachments.push({ filename: n, path: p });
+    });
     jobs.push(t.sendMail({ from, to: adminTo, subject: '[FAW] Khiếu nại mới ' + c.order_code + (attachments.length ? ' (có ảnh)' : ''), html: adminHtml, attachments,
       text: 'Khiếu nại mới ' + c.order_code + '\nKhách: ' + c.customer_name + '\nLiên hệ: ' + c.contact + '\nVấn đề: ' + c.reason + '\n\n' + c.message,
       replyTo: isMail ? c.contact : undefined }));
