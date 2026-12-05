@@ -147,6 +147,72 @@
         </form>
       </div>
 
+      <div class="admin-card" id="lien-quan">
+        <%
+          var relSelected = relatedIds.map(function (id) { return otherProducts.find(function (p) { return p.id === id; }); }).filter(Boolean);
+          var relRest = otherProducts.filter(function (p) { return relatedIds.indexOf(p.id) === -1; });
+          var relRows = relSelected.concat(relRest);
+        %>
+        <h2 class="admin-card__title">Sản phẩm liên quan <span data-rel-count><%= relSelected.length %> / <%= relatedMax %> đã chọn</span></h2>
+        <p class="admin-hint">Chọn các sản phẩm sẽ hiện ở mục "Sản phẩm liên quan" của sản phẩm này (tối đa <%= relatedMax %>). Dùng ▲ ▼ để đổi thứ tự hiển thị. Nếu không chọn sản phẩm nào, mục này sẽ ẩn trên trang sản phẩm.</p>
+        <form action="/admin/san-pham/<%= product.id %>/lien-quan" method="post" data-related data-max="<%= relatedMax %>">
+          <input type="hidden" name="ids" value="<%= relSelected.map(function (p) { return p.id; }).join(',') %>" data-rel-ids />
+          <div class="rel-list" data-rel-list>
+            <% relRows.forEach(function (p) { %>
+              <div class="rel-row" data-id="<%= p.id %>">
+                <label class="rel-row__main">
+                  <input type="checkbox" data-rel-check <%= relatedIds.indexOf(p.id) !== -1 ? 'checked' : '' %> />
+                  <% if (p.cover_image_url) { %><img src="<%= p.cover_image_url %>" alt="" /><% } else { %><span class="rel-row__noimg"></span><% } %>
+                  <span><%= p.name_vi %><% if (!p.is_active) { %> <em>(đang ẩn)</em><% } %></span>
+                </label>
+                <span class="rel-row__move">
+                  <button type="button" data-rel-up aria-label="Lên">▲</button>
+                  <button type="button" data-rel-down aria-label="Xuống">▼</button>
+                </span>
+              </div>
+            <% }); %>
+            <% if (relRows.length === 0) { %><p class="admin-hint">Chưa có sản phẩm nào khác.</p><% } %>
+          </div>
+          <button type="submit" class="admin-btn" style="margin-top: 14px;">Lưu sản phẩm liên quan</button>
+        </form>
+      </div>
+      <script>
+      (function () {
+        var form = document.querySelector('[data-related]');
+        if (!form) return;
+        var list = form.querySelector('[data-rel-list]');
+        var hidden = form.querySelector('[data-rel-ids]');
+        var max = Number(form.getAttribute('data-max')) || 8;
+        var counter = document.querySelector('[data-rel-count]');
+        function sync(fire) {
+          var ids = [];
+          Array.prototype.forEach.call(list.querySelectorAll('.rel-row'), function (r) {
+            if (r.querySelector('[data-rel-check]').checked) ids.push(r.getAttribute('data-id'));
+          });
+          hidden.value = ids.join(',');
+          if (counter) counter.textContent = ids.length + ' / ' + max + ' đã chọn';
+          if (fire) hidden.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        list.addEventListener('change', function (e) {
+          var c = e.target.closest('[data-rel-check]');
+          if (!c) return;
+          var n = list.querySelectorAll('[data-rel-check]:checked').length;
+          if (n > max) { c.checked = false; alert('Tối đa ' + max + ' sản phẩm liên quan.'); }
+          sync(false);
+        });
+        list.addEventListener('click', function (e) {
+          var up = e.target.closest('[data-rel-up]'), down = e.target.closest('[data-rel-down]');
+          if (!up && !down) return;
+          var row = e.target.closest('.rel-row');
+          if (up && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+          if (down && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+          sync(true);
+        });
+        form.addEventListener('submit', function () { sync(false); });
+        sync(false);
+      })();
+      </script>
+
       <div class="admin-card">
         <h2 class="admin-card__title">Thư viện ảnh <span data-mm-count><%= galleryImages.length %> ảnh</span></h2>
         <p class="admin-hint">Ảnh hiện ở trang sản phẩm theo đúng thứ tự dưới đây (ảnh đầu tiên là ảnh chính). Kéo-thả hoặc dùng nút ‹ › để đổi thứ tự, bấm × để xoá, "+ Thêm ảnh" để chọn ảnh mới. Mọi thay đổi chỉ được lưu khi bấm <strong>Lưu toàn bộ trang</strong>.</p>

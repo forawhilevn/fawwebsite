@@ -18,12 +18,12 @@
           <% if (locale === 'en') { %>Lookbook coming soon.<% } else { %>Lookbook sắp ra mắt.<% } %>
         </p>
       <% } else { %>
-        <div class="lookbook-gallery">
-          <% items.forEach(function(item) { %>
-            <% if (item.href) { %><a href="<%= item.href %>" class="lookbook-item"><% } else { %><figure class="lookbook-item"><% } %>
+        <div class="lookbook-gallery" data-lb-items="<%= JSON.stringify(items.map(function (it) { return { url: it.url, caption: it.caption, href: it.href }; })) %>">
+          <% items.forEach(function(item, idx) { %>
+            <figure class="lookbook-item" data-lb-open="<%= idx %>" role="button" tabindex="0" aria-label="<%= item.caption || t('product.zoom') %>">
               <span class="lookbook-item__media"><img src="<%= item.url %>" alt="<%= item.caption %>" loading="lazy" /></span>
               <% if (item.caption) { %><span class="lookbook-item__cap"><%= item.caption %></span><% } %>
-            <% if (item.href) { %></a><% } else { %></figure><% } %>
+            </figure>
           <% }); %>
         </div>
       <% } %>

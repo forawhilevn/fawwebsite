@@ -7,6 +7,7 @@ const { slugify } = require('../../utils/slug');
 const { cropToFixedSize } = require('../../utils/imageProcess');
 const { getLookbookImages } = require('../../utils/assets');
 const stock = require('../../services/productStock');
+const relatedService = require('../../services/related');
 
 const IMAGE_ERROR_MESSAGE = 'Ảnh không hợp lệ hoặc bị lỗi khi xử lý. Vui lòng thử lại với file JPG/PNG/GIF/WEBP khác.';
 
@@ -171,6 +172,8 @@ async function editProductForm(req, res, next) {
     const galleryImages = await db('product_images').where('product_id', product.id).orderBy('sort_order');
     const variants = await db('product_variants').where('product_id', product.id).orderBy('id');
     const lookbookImages = getLookbookImages(product.slug);
+    const relatedIds = await relatedService.getRelatedIds(product.id);
+    const others = await db('products').whereNot('id', product.id).select('id', 'name_vi', 'cover_image_url', 'is_active').orderBy('name_vi');
 
     res.render('admin/product-form', {
       title: 'Sửa sản phẩm - FAW Admin',
@@ -180,7 +183,10 @@ async function editProductForm(req, res, next) {
       isEdit: true,
       galleryImages,
       variants,
-      lookbookImages
+      lookbookImages,
+      relatedIds,
+      otherProducts: others,
+      relatedMax: relatedService.MAX_RELATED
     });
   } catch (err) {
     next(err);
@@ -208,7 +214,10 @@ async function updateProduct(req, res, next) {
         isEdit: true,
         galleryImages,
         variants,
-        lookbookImages
+        lookbookImages,
+        relatedIds: await relatedService.getRelatedIds(product.id),
+        otherProducts: await db('products').whereNot('id', product.id).select('id', 'name_vi', 'cover_image_url', 'is_active').orderBy('name_vi'),
+        relatedMax: relatedService.MAX_RELATED
       });
     }
 
@@ -267,10 +276,24 @@ async function reorderProducts(req, res, next) {
   }
 }
 
+// POST /admin/san-pham/:id/lien-quan  { ids: "3,1,2" } = related products in display order
+async function saveRelated(req, res, next) {
+  try {
+    const product = await db('products').where('id', req.params.id).first();
+    if (!product) return res.redirect('/admin/san-pham');
+    const ids = String(req.body.ids || '').split(',').map((s) => s.trim()).filter(Boolean);
+    await relatedService.setRelated(product.id, ids);
+    res.redirect(`/admin/san-pham/${product.id}/sua#lien-quan`);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function deleteProduct(req, res, next) {
   try {
     const product = await db('products').where('id', req.params.id).first();
     const images = await db('product_images').where('product_id', req.params.id);
+    try { await relatedService.removeAllFor(req.params.id); } catch (e) { /* table may not exist yet */ }
     await db('products').where('id', req.params.id).del();
     if (product) removeUploadedFile(product.cover_image_url);
     images.forEach((img) => removeUploadedFile(img.image_url));
@@ -288,5 +311,6 @@ module.exports = {
   editProductForm,
   updateProduct,
   reorderProducts,
+  saveRelated,
   deleteProduct
 };

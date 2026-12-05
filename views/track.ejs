@@ -11,7 +11,8 @@
 <main>
   <div class="page-shell page-shell--light">
     <div class="container track">
-      <h1 class="page-title"><%= t('track.title') %></h1>
+      <% var _w = String(t('track.title')).trim().split(/\s+/); var _h = Math.ceil(_w.length / 2); %>
+      <h1 class="page-title"><span class="oc-line"><%= _w.slice(0, _h).join(' ') %></span><% if (_w.length > _h) { %> <span class="oc-line"><%= _w.slice(_h).join(' ') %></span><% } %></h1>
       <p class="track__intro"><%= t('track.intro') %></p>
 
       <form class="track__form" action="<%= locale === 'en' ? '/en/track' : '/track' %>" method="get">

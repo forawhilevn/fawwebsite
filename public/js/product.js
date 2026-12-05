@@ -632,12 +632,84 @@
     toggleMini(false);
   });
 
+  /* ---------- "scroll down" hint ----------
+     Desktop product page: if the visitor does nothing for 2 seconds while the
+     page is still at the top, a small arrow + text fades in and out underneath.
+     The first scroll removes it for good (until the next product page). */
+
+  var hintEl = null;
+  var hintTimer = null;
+  var hintBound = false;
+
+  function hintDismiss() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    if (hintEl && hintEl.parentNode) hintEl.parentNode.removeChild(hintEl);
+    hintEl = null;
+    window.removeEventListener('resize', hintPlace);
+    if (hintBound) {
+      window.removeEventListener('scroll', hintOnScroll);
+      window.removeEventListener('wheel', hintOnInput);
+      window.removeEventListener('touchmove', hintOnInput);
+      window.removeEventListener('keydown', hintOnInput);
+      window.removeEventListener('click', hintOnInput);
+      hintBound = false;
+    }
+  }
+  function hintOnScroll() { if ((window.scrollY || window.pageYOffset || 0) > 10) hintDismiss(); }
+  function hintOnInput(e) {
+    // any real input counts as "active": wheel / touch / key / click end the hint (it was scrolled or clicked)
+    if (e && e.type === 'keydown' && ['ArrowDown', 'PageDown', ' ', 'End'].indexOf(e.key) === -1) return;
+    hintDismiss();
+  }
+  function hintShow() {
+    hintTimer = null;
+    if (hintEl || (window.scrollY || window.pageYOffset || 0) > 10) return;
+    var en = document.documentElement.lang === 'en';
+    var el = document.createElement('div');
+    el.className = 'pdp-scrollhint';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span>' + (en ? 'Scroll down to see more' : 'Lướt xuống để xem thêm') + '</span>' +
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(el);
+    hintEl = el;
+    hintPlace();
+    window.addEventListener('resize', hintPlace);
+  }
+  // centred on the product picture column, not on the whole window
+  function hintPlace() {
+    if (!hintEl) return;
+    var root = getRoot();
+    var g = root && root.querySelector('[data-pdp-gallery]');
+    if (!g) return;
+    var r = g.getBoundingClientRect();
+    hintEl.style.left = (r.left + r.width / 2) + 'px';
+  }
+  function armScrollHint() {
+    hintDismiss();
+    var root = getRoot();
+    if (!root) return;
+    var gallery = root.querySelector('[data-pdp-gallery]');
+    if (!gallery) return;
+    // only when the pictures stack vertically (desktop) and there is something below to reach
+    if (window.getComputedStyle(gallery).flexDirection !== 'column') return;
+    if (document.documentElement.scrollHeight - window.innerHeight < 200) return;
+    if ((window.scrollY || window.pageYOffset || 0) > 10) return;
+    window.addEventListener('scroll', hintOnScroll, { passive: true });
+    window.addEventListener('wheel', hintOnInput, { passive: true });
+    window.addEventListener('touchmove', hintOnInput, { passive: true });
+    window.addEventListener('keydown', hintOnInput);
+    window.addEventListener('click', hintOnInput);
+    hintBound = true;
+    hintTimer = setTimeout(hintShow, 2000);
+  }
+
   /* ---------- init (first load + after Barba swaps) ---------- */
 
   function init() {
     var root = getRoot();
     if (root) render(root);
     lockScroll(false);
+    armScrollHint();
   }
 
   var previousRebind = window.FAWApp && window.FAWApp.rebind;

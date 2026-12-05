@@ -167,7 +167,7 @@
       lifeImages = data.images || [];
       m.querySelector('.life-modal__title').textContent = data.title || '';
       var prods = Array.isArray(data.products) ? data.products : [];
-      var ptitle = LIFE_EN() ? 'Products in this set' : 'Sản phẩm trong bộ ảnh';
+      var ptitle = LIFE_EN() ? 'Products in this set' : 'Sản phẩm trong bộ hình';
       m.querySelector('.life-modal__side-title').textContent = ptitle;
       m.querySelector('.life-sheet__title').textContent = ptitle;
       var pbtn = m.querySelector('.life-modal__prodbtn');
@@ -239,6 +239,92 @@
   });
   // page changes (Barba) close the pop up
   window.addEventListener('popstate', lifeClose);
+
+  // Lookbook page: tap a picture to zoom it (same viewer look as Lifestyle), arrows / swipe / keys to browse
+  var lbOverlay = null;
+  var lbItems = [];
+  var lbIndex = 0;
+  function lbBuild() {
+    if (lbOverlay) return lbOverlay;
+    var o = document.createElement('div');
+    o.className = 'lb-zoom';
+    o.hidden = true;
+    o.setAttribute('data-lenis-prevent', '');
+    o.innerHTML =
+      '<div class="life-zoom">' +
+        '<button type="button" class="life-zoom__btn life-zoom__close" data-lbz-close aria-label="Close">&times;</button>' +
+        '<button type="button" class="life-zoom__btn life-zoom__back" data-lbz-close aria-label="Back">&lsaquo;</button>' +
+        '<button type="button" class="life-zoom__btn life-zoom__nav life-zoom__nav--prev" data-lbz-step="-1" aria-label="Prev">&lsaquo;</button>' +
+        '<button type="button" class="life-zoom__btn life-zoom__nav life-zoom__nav--next" data-lbz-step="1" aria-label="Next">&rsaquo;</button>' +
+        '<img class="life-zoom__img" alt="" draggable="false" />' +
+        '<div class="lb-zoom__bar"><span class="lb-zoom__cap"></span><a class="lb-zoom__link" hidden></a></div>' +
+      '</div>';
+    o.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+    o.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    var sx = null;
+    o.addEventListener('touchstart', function (e) { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    o.addEventListener('touchend', function (e) {
+      if (sx === null || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 50) lbShow(lbIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    document.body.appendChild(o);
+    lbOverlay = o;
+    return o;
+  }
+  function lbShow(i) {
+    if (!lbOverlay || !lbItems.length) return;
+    lbIndex = (i + lbItems.length) % lbItems.length;
+    var it = lbItems[lbIndex];
+    var o = lbOverlay;
+    o.querySelector('.life-zoom__img').src = it.url;
+    o.querySelector('.life-zoom__img').alt = it.caption || '';
+    o.querySelector('.lb-zoom__cap').textContent = it.caption || '';
+    var link = o.querySelector('.lb-zoom__link');
+    if (it.href) { link.href = it.href; link.textContent = LIFE_EN() ? 'View product' : 'Xem sản phẩm'; link.hidden = false; } else { link.hidden = true; }
+    var multi = lbItems.length > 1;
+    Array.prototype.forEach.call(o.querySelectorAll('.life-zoom__nav'), function (b) { b.hidden = !multi; });
+    // warm up the neighbours so browsing feels instant
+    [lbIndex + 1, lbIndex - 1].forEach(function (n) { var x = lbItems[(n + lbItems.length) % lbItems.length]; if (x) { var pre = new Image(); pre.src = x.url; } });
+  }
+  function lbOpen(i) {
+    var o = lbBuild();
+    o.hidden = false;
+    document.documentElement.classList.add('life-open');
+    lbShow(i);
+  }
+  function lbClose() {
+    if (!lbOverlay || lbOverlay.hidden) return;
+    lbOverlay.hidden = true;
+    document.documentElement.classList.remove('life-open');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var opener = t.closest('[data-lb-open]');
+    if (opener) {
+      var gal = opener.closest('[data-lb-items]');
+      try { lbItems = JSON.parse(gal.getAttribute('data-lb-items')) || []; } catch (err) { return; }
+      lbOpen(Number(opener.getAttribute('data-lb-open')) || 0);
+      return;
+    }
+    if (!lbOverlay || lbOverlay.hidden) return;
+    if (t.closest('[data-lbz-close]')) { lbClose(); return; }
+    var st = t.closest('[data-lbz-step]');
+    if (st) { lbShow(lbIndex + Number(st.getAttribute('data-lbz-step'))); return; }
+    if (t.closest('.lb-zoom__link')) { lbClose(); return; }
+    if (t.closest('.life-zoom__img')) { lbShow(lbIndex + 1); return; }
+    if (!t.closest('.lb-zoom__bar')) lbClose(); // empty dark area closes
+  });
+  document.addEventListener('keydown', function (e) {
+    var op = e.target && e.target.closest ? e.target.closest('[data-lb-open]') : null;
+    if (op && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); op.click(); return; }
+    if (!lbOverlay || lbOverlay.hidden) return;
+    if (e.key === 'Escape') lbClose();
+    else if (e.key === 'ArrowRight') lbShow(lbIndex + 1);
+    else if (e.key === 'ArrowLeft') lbShow(lbIndex - 1);
+  });
+  window.addEventListener('popstate', lbClose);
 
   // header dropdown "Hình ảnh" (desktop) and its accordion (mobile menu)
   function closeNavDd() {

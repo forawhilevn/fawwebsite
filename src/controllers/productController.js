@@ -3,6 +3,7 @@ const { localizeProduct, localizeCategory } = require('../utils/i18n');
 const { getLookbookImages, getSizeChartUrl } = require('../utils/assets');
 const { formatVND } = require('../utils/format');
 const stock = require('../services/productStock');
+const relatedService = require('../services/related');
 
 // Fallback swatch colours when the admin has not picked a hex code yet.
 const COLOR_FALLBACK = {
@@ -84,11 +85,7 @@ async function showProduct(req, res, next) {
         }))
       : [];
 
-    const related = await db('products')
-      .where({ is_active: true })
-      .andWhereNot({ id: product.id })
-      .orderBy('created_at', 'desc')
-      .limit(4);
+    const related = await relatedService.getRelatedProducts(product.id);
 
     res.render('product', {
       title: `${locale === 'en' ? product.name_en : product.name_vi} — FOR A WHILE`,

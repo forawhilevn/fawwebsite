@@ -80,6 +80,7 @@ router.post(
 );
 router.post('/san-pham/:id/xoa', productAdminController.deleteProduct);
 
+router.post('/san-pham/:id/lien-quan', productAdminController.saveRelated);
 router.post('/san-pham/:id/bien-the/luu', productVariantController.saveMatrix);
 router.post('/san-pham/:id/bien-the', productVariantController.createVariant);
 router.post('/san-pham/:id/bien-the/:variantId/sua', productVariantController.updateVariant);
