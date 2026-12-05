@@ -196,5 +196,9 @@
   "track.reason.wrongItem": "Wrong item",
   "track.reason.size": "Size exchange / does not fit",
   "track.reason.payment": "Payment issue",
-  "track.reason.other": "Other"
+  "track.reason.other": "Other",
+  "track.reason.paidNotConfirmed": "I paid but FAW has not confirmed",
+  "track.complaint.proof": "Attach photos (optional)",
+  "track.complaint.proofHint": "You can attach photos for any issue: a payment receipt, a defective or damaged item, what you received... Up to 3 photos, under 8MB each.",
+  "track.complaint.errImage": "Invalid photo. Up to 3 images (jpg, png, webp, heic), under 8MB each."
 }

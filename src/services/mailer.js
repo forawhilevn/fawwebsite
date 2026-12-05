@@ -331,9 +331,14 @@ async function sendComplaint(complaintId) {
       '<p style="margin:0 0 6px;"><b>Khách:</b> ' + esc(c.customer_name) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Liên hệ:</b> ' + esc(c.contact) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(c.reason) + '</p>' +
+      '<p style="margin:0 0 6px;"><b>Ảnh đính kèm:</b> ' + (c.images ? JSON.parse(c.images).length : 0) + '</p>' +
       '<p style="margin:12px 0;white-space:pre-wrap;line-height:1.5;">' + esc(c.message) + '</p>' +
       '<p><a href="' + esc(base + '/admin/khieu-nai') + '">Mở trang quản trị</a></p></div>';
-    jobs.push(t.sendMail({ from, to: adminTo, subject: '[FAW] Khiếu nại mới ' + c.order_code, html: adminHtml,
+    let files = [];
+    try { files = JSON.parse(c.images || '[]'); } catch (e) { files = []; }
+    const priv = require('../utils/privateStorage');
+    const attachments = files.map((n) => ({ filename: n, path: priv.filePath(n) })).filter((x) => x.path);
+    jobs.push(t.sendMail({ from, to: adminTo, subject: '[FAW] Khiếu nại mới ' + c.order_code + (attachments.length ? ' (có ảnh)' : ''), html: adminHtml, attachments,
       text: 'Khiếu nại mới ' + c.order_code + '\nKhách: ' + c.customer_name + '\nLiên hệ: ' + c.contact + '\nVấn đề: ' + c.reason + '\n\n' + c.message,
       replyTo: isMail ? c.contact : undefined }));
     if (isMail) {

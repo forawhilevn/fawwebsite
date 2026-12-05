@@ -104,7 +104,7 @@
           <% } else { %>
             <p class="track-card__muted" style="margin-bottom:16px;"><%= t('track.complaint.intro') %></p>
             <% if (complaintError) { %><div class="form-error-box" role="alert"><%= complaintError %></div><% } %>
-            <form action="<%= locale === 'en' ? '/en/track/complaint' : '/track/complaint' %>" method="post" class="track__complaint">
+            <form action="<%= locale === 'en' ? '/en/track/complaint' : '/track/complaint' %>" method="post" enctype="multipart/form-data" class="track__complaint">
               <input type="hidden" name="code" value="<%= order.order_code %>" />
               <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="track__hp" />
               <div class="form-field">
@@ -125,6 +125,11 @@
               <div class="form-field">
                 <label><%= t('track.complaint.message') %></label>
                 <textarea name="message" rows="5" maxlength="3000" required><%= form.message || '' %></textarea>
+              </div>
+              <div class="form-field">
+                <label><%= t('track.complaint.proof') %></label>
+                <input type="file" name="proof" accept="image/*" multiple />
+                <p class="field-hint"><%= t('track.complaint.proofHint') %></p>
               </div>
               <button type="submit" class="btn btn-primary"><%= t('track.complaint.send') %></button>
             </form>

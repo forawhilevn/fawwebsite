@@ -120,6 +120,7 @@ router.post('/don-hang/:id/thanh-toan', orderAdminController.markPaid);
 router.post('/don-hang/:id/huy-thanh-toan', orderAdminController.markUnpaid);
 
 router.get('/khieu-nai', complaintAdminController.listComplaints);
+router.get('/khieu-nai/anh/:file', complaintAdminController.serveProof);
 router.post('/khieu-nai/:id/xu-ly', complaintAdminController.toggleHandled);
 
 router.get('/ton-kho', inventoryController.showInventory);

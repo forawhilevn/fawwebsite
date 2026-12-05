@@ -40,6 +40,6 @@ router.post('/checkout', checkoutController.checkoutValidators, checkoutControll
 router.get('/order/:code', checkoutController.showConfirmation);
 
 router.get('/track', trackController.showTrack);
-router.post('/track/complaint', trackController.submitComplaint);
+router.post('/track/complaint', trackController.uploadProof, trackController.submitComplaint);
 
 module.exports = router;

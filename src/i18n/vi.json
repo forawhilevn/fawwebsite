@@ -196,5 +196,9 @@
   "track.reason.wrongItem": "Giao sai sản phẩm",
   "track.reason.size": "Đổi size / không vừa",
   "track.reason.payment": "Vấn đề thanh toán",
-  "track.reason.other": "Khác"
+  "track.reason.other": "Khác",
+  "track.reason.paidNotConfirmed": "Đã thanh toán nhưng FAW chưa xác nhận",
+  "track.complaint.proof": "Ảnh đính kèm (không bắt buộc)",
+  "track.complaint.proofHint": "Bạn có thể đính kèm ảnh cho bất kỳ vấn đề nào: biên lai chuyển khoản, ảnh hàng lỗi/hư hỏng, ảnh sản phẩm nhận được... Tối đa 3 ảnh, mỗi ảnh dưới 8MB.",
+  "track.complaint.errImage": "Ảnh chưa hợp lệ. Chỉ nhận tối đa 3 ảnh (jpg, png, webp, heic), mỗi ảnh dưới 8MB."
 }

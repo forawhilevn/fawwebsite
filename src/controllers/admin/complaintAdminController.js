@@ -1,10 +1,26 @@
 const db = require('../../db');
 const { ensureComplaintSchema } = require('../../services/orderSchema');
 
+const priv = require('../../utils/privateStorage');
+
 const REASON_LABELS = {
+  paidNotConfirmed: 'Đã thanh toán nhưng FAW chưa xác nhận',
   notReceived: 'Chưa nhận được hàng', late: 'Giao hàng chậm', damaged: 'Hàng lỗi / hư hỏng', wrongItem: 'Giao sai sản phẩm',
   size: 'Đổi size / không vừa', payment: 'Vấn đề thanh toán', other: 'Khác'
 };
+
+function parseImages(v) {
+  try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter((n) => priv.filePath(n)) : []; } catch (e) { return []; }
+}
+
+// Payment proofs are private: only reachable here, behind the admin login.
+function serveProof(req, res) {
+  const p = priv.filePath(req.params.file);
+  if (!p) return res.status(404).end();
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(p, (err) => { if (err && !res.headersSent) res.status(404).end(); });
+}
 
 async function listComplaints(req, res, next) {
   try {
@@ -15,7 +31,7 @@ async function listComplaints(req, res, next) {
     const exist = new Set(orders.map((o) => o.id));
     res.render('admin/complaints', {
       title: 'Khiếu nại - FAW Admin',
-      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: REASON_LABELS[r.reason] || r.reason })),
+      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: REASON_LABELS[r.reason] || r.reason, imageList: parseImages(r.images) })),
       newCount: rows.filter((r) => r.status === 'new').length
     });
   } catch (err) {
@@ -37,4 +53,4 @@ async function toggleHandled(req, res, next) {
   }
 }
 
-module.exports = { listComplaints, toggleHandled };
+module.exports = { listComplaints, toggleHandled, serveProof };
