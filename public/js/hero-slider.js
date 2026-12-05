@@ -61,3 +61,64 @@
     if (Date.now() - last >= interval) go(root, current(root) + 1);
   }, 250);
 })();
+
+/* Home: "scroll down to see more" hint inside the main banner when the visitor stays at the top for 2s
+   (same look as the product page hint). Any scroll / wheel / touch / key / click hides it. */
+(function () {
+  var el = null, timer = null, bound = false;
+  var EVENTS = ['wheel', 'touchmove', 'keydown', 'click'];
+
+  function atTop() { return (window.scrollY || window.pageYOffset || 0) <= 10; }
+  function visibleHero() {
+    var all = document.querySelectorAll('[data-hero-slider]');
+    for (var i = 0; i < all.length; i++) { if (all[i].offsetWidth > 0) return all[i]; }
+    return null;
+  }
+  function dismiss() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    el = null;
+    if (bound) {
+      window.removeEventListener('scroll', onScroll);
+      EVENTS.forEach(function (n) { window.removeEventListener(n, onInput); });
+      bound = false;
+    }
+  }
+  function onScroll() { if (!atTop()) dismiss(); }
+  function onInput(e) {
+    if (e && e.type === 'keydown' && ['ArrowDown', 'PageDown', ' ', 'End'].indexOf(e.key) === -1) return;
+    dismiss();
+  }
+  function show() {
+    timer = null;
+    if (el || !atTop()) return;
+    // wait while the intro video is still on screen
+    if (document.documentElement.classList.contains('intro-running')) { timer = setTimeout(show, 1000); return; }
+    var hero = visibleHero();
+    if (!hero) return;
+    var en = document.documentElement.lang === 'en';
+    el = document.createElement('div');
+    el.className = 'pdp-scrollhint home-scrollhint';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span>' + (en ? 'Scroll down to see more' : 'Lướt xuống để xem thêm') + '</span>' +
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    hero.appendChild(el);
+  }
+  function arm() {
+    dismiss();
+    if (!visibleHero() || !atTop()) return;
+    if (document.documentElement.scrollHeight - window.innerHeight < 200) return;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    EVENTS.forEach(function (n) { window.addEventListener(n, onInput, { passive: n !== 'keydown' }); });
+    bound = true;
+    timer = setTimeout(show, 2000);
+  }
+
+  var previousRebind = window.FAWApp && window.FAWApp.rebind;
+  window.FAWApp = window.FAWApp || {};
+  window.FAWApp.rebind = function () {
+    if (typeof previousRebind === 'function') previousRebind();
+    arm();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+})();

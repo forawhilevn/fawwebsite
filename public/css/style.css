@@ -3895,3 +3895,7 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
   .cmp-dl { grid-template-columns: 1fr; }
 }
 .opt-table th { white-space: nowrap; }
+
+/* home banner: scroll hint sits in the banner, centred, just above the dots */
+.home-scrollhint { position: absolute; left: 50%; bottom: 52px; z-index: 4; }
+@media (max-width: 900px) { .pdp-scrollhint.home-scrollhint { display: flex; bottom: 40px; } }
