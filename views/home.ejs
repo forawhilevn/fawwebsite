@@ -9,18 +9,27 @@
 <%- include('partials/header') %>
 
 <main>
-  <% if (heroBanners.length > 0) { %>
-  <% var heroSlides = heroBanners.slice(0, 5); %>
-  <section class="hero hero--slider<%= heroSlides[0].image_mobile_url ? ' hero--has-mobile' : '' %>" data-hero-slider data-interval="5000">
+  <%
+    // Desktop and mobile banners are managed separately. When both lists have banners, each slider only
+    // shows on its own screen size (the hidden one's images are swapped for a 1px blank, so they are not downloaded).
+    // When one list is empty, the other one is shown everywhere.
+    var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    var heroSets = [];
+    var both = heroDesktop.length > 0 && heroMobile.length > 0;
+    if (heroDesktop.length) heroSets.push({ list: heroDesktop, mobile: false, cls: both ? ' hero--only-desktop' : '', hideMedia: both ? '(max-width: 640px)' : '' });
+    if (heroMobile.length) heroSets.push({ list: heroMobile, mobile: true, cls: (both ? ' hero--only-mobile' : '') + ' hero--has-mobile', hideMedia: both ? '(min-width: 641px)' : '' });
+  %>
+  <% heroSets.forEach(function (set, si) { var heroSlides = set.list; %>
+  <section class="hero hero--slider<%= set.cls %>" data-hero-slider data-interval="5000">
     <% heroSlides.forEach(function (b, i) { %>
     <div class="hero__slide<%= i === 0 ? ' is-active' : '' %>" data-hero-slide<%= i === 0 ? '' : ' aria-hidden="true"' %>>
       <picture>
-        <% if (b.image_mobile_url) { %><source media="(max-width: 640px)" srcset="<%= b.image_mobile_url %>" /><% } %>
+        <% if (set.hideMedia) { %><source media="<%= set.hideMedia %>" srcset="<%= BLANK %>" /><% } %>
         <img class="hero__bg" data-parallax="12"<%= i === 0 ? ' fetchpriority="high" decoding="async"' : '' %> src="<%= b.image_url %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>" draggable="false" />
       </picture>
       <% if (b.title) { %>
       <div class="hero__content">
-        <% if (i === 0) { %><h1 class="hero__title"><%= b.title %></h1><% } else { %><h2 class="hero__title"><%= b.title %></h2><% } %>
+        <% if (i === 0 && si === 0) { %><h1 class="hero__title"><%= b.title %></h1><% } else { %><h2 class="hero__title"><%= b.title %></h2><% } %>
       </div>
       <% } %>
     </div>
@@ -35,7 +44,7 @@
     </div>
     <% } %>
   </section>
-  <% } %>
+  <% }); %>
 
   <%- include('partials/sub-banners', { subPage: 'home' }) %>
 

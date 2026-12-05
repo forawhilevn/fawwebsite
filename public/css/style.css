@@ -3829,3 +3829,16 @@ h1, h2, h3, h4, .page-title, .oc-line,
 .form-error-box, .form-success-box, .complaint__intro, .complaint__lead,
 .pdp-scrollhint, .site-footer__track, .opt-hint { text-wrap: balance; }
 p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
+
+/* home: separate desktop / mobile banner sliders (only when both lists have banners) */
+@media (max-width: 640px) { .hero--only-desktop { display: none !important; } }
+@media (min-width: 641px) { .hero--only-mobile { display: none !important; } }
+
+/* admin banners: one picture per banner (desktop and mobile lists are separate) */
+.hero-card.hero-card--single { grid-template-columns: auto minmax(220px, 1fr) auto; }
+@media (max-width: 900px) { .hero-card.hero-card--single { grid-template-columns: 1fr; } }
+.hero-card--single .hero-cell__img--m { width: 110px; }
+
+/* Stockist: gap from the title down to the intro line = gap from the header down to the title */
+.page-title + .stores-intro { margin-top: -28px; }
+@media (min-width: 641px) and (max-width: 900px) { .page-title + .stores-intro { margin-top: -22px; } }

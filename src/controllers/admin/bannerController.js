@@ -14,35 +14,35 @@ function removeUploadedFile(imageUrl) {
   }
 }
 
-async function renderWithError(req, res, message) {
-  await ensureBannerSchema();
-  const heroBanners = await db('banners').where('type', 'hero').orderBy('sort_order');
-  const featuredBanner = await db('banners').where('type', 'featured').first();
-  const archiveBanners = await db('banners').where('type', 'archive').orderBy('sort_order');
+const DEVICES = ['desktop', 'mobile'];
+const SIZE_KEY = { desktop: 'hero', mobile: 'heroMobile' };
+function cleanDevice(v) { return DEVICES.includes(v) ? v : 'desktop'; }
 
-  res.status(400).render('admin/banners', {
-    title: 'Quản lý Banner - FAW Admin',
-    heroBanners,
-    featuredBanner,
-    archiveBanners,
-    error: message
-  });
+// A file can be shared by a desktop and a mobile banner (old banners were split in two),
+// so it is only deleted when no banner uses it any more.
+async function removeIfUnused(imageUrl) {
+  if (!imageUrl) return;
+  const used = await db('banners').where('image_url', imageUrl).orWhere('image_mobile_url', imageUrl).first();
+  if (!used) removeUploadedFile(imageUrl);
+}
+
+async function bannerLists() {
+  await ensureBannerSchema();
+  const hero = await db('banners').where('type', 'hero').orderBy('sort_order').orderBy('id');
+  return {
+    desktopBanners: hero.filter((b) => b.device === 'desktop'),
+    mobileBanners: hero.filter((b) => b.device === 'mobile'),
+    archiveBanners: await db('banners').where('type', 'archive').orderBy('sort_order')
+  };
+}
+
+async function renderWithError(req, res, message) {
+  res.status(400).render('admin/banners', Object.assign({ title: 'Quản lý Banner - FAW Admin', error: message }, await bannerLists()));
 }
 
 async function listBanners(req, res, next) {
   try {
-    await ensureBannerSchema();
-    const heroBanners = await db('banners').where('type', 'hero').orderBy('sort_order');
-    const featuredBanner = await db('banners').where('type', 'featured').first();
-    const archiveBanners = await db('banners').where('type', 'archive').orderBy('sort_order');
-
-    res.render('admin/banners', {
-      title: 'Quản lý Banner - FAW Admin',
-      heroBanners,
-      featuredBanner,
-      archiveBanners,
-      error: null
-    });
+    res.render('admin/banners', Object.assign({ title: 'Quản lý Banner - FAW Admin', error: null }, await bannerLists()));
   } catch (err) {
     next(err);
   }
@@ -63,133 +63,87 @@ async function processHeroFile(file, sizeKey) {
   return '/images/uploads/banners/' + file.filename;
 }
 
-function heroFiles(req) {
+// the form sends the picture as imageDesktop or imageMobile; whichever is there is used
+function heroFile(req) {
   const f = req.files || {};
-  return { desktop: (f.imageDesktop || [])[0], mobile: (f.imageMobile || [])[0] };
+  return (f.imageDesktop || [])[0] || (f.imageMobile || [])[0] || null;
+}
+function cleanupHeroFiles(req) {
+  const f = req.files || {};
+  [].concat(f.imageDesktop || [], f.imageMobile || []).forEach((x) => removeUploadedFile('/images/uploads/banners/' + x.filename));
 }
 
-function cleanupHeroFiles(files) {
-  [files.desktop, files.mobile].forEach((f) => {
-    if (f) removeUploadedFile('/images/uploads/banners/' + f.filename);
-  });
-}
+const back = (device) => '/admin/banner#banner-' + device;
 
-// A banner needs at least one image. Missing desktop image -> the mobile one
-// is used for both, missing mobile image -> desktop is used for both.
 async function createHeroBanner(req, res, next) {
-  const files = heroFiles(req);
+  const device = cleanDevice(req.body.device);
   try {
     await ensureBannerSchema();
-    if (!files.desktop && !files.mobile) return res.redirect('/admin/banner');
-
-    let desktopUrl;
-    let mobileUrl;
+    const file = heroFile(req);
+    if (!file) return res.redirect(back(device));
+    let url;
     try {
-      desktopUrl = await processHeroFile(files.desktop, 'hero');
-      mobileUrl = await processHeroFile(files.mobile, 'heroMobile');
+      url = await processHeroFile(file, SIZE_KEY[device]);
     } catch (e) {
-      cleanupHeroFiles(files);
+      cleanupHeroFiles(req);
       return renderWithError(req, res, IMAGE_ERROR_MESSAGE);
     }
-
-    const maxSort = await db('banners').where('type', 'hero').max('sort_order as max').first();
-
+    const maxSort = await db('banners').where({ type: 'hero', device }).max('sort_order as max').first();
     await db('banners').insert({
-      image_url: desktopUrl || mobileUrl,
-      image_mobile_url: mobileUrl || null,
+      image_url: url,
+      image_mobile_url: null,
+      device,
       link_url: req.body.linkUrl || null,
-      title_vi: req.body.titleVi || null,
-      title_en: req.body.titleEn || null,
-      sort_order: (maxSort.max || 0) + 1,
+      title_vi: String(req.body.titleVi || '').trim().slice(0, 200) || null,
+      title_en: String(req.body.titleEn || '').trim().slice(0, 200) || null,
+      sort_order: ((maxSort && maxSort.max) || 0) + 1,
       is_active: true,
       type: 'hero'
     });
-
-    res.redirect('/admin/banner');
+    res.redirect(back(device));
   } catch (err) {
-    cleanupHeroFiles(files);
+    cleanupHeroFiles(req);
     next(err);
   }
 }
 
-// Replace the desktop image, the mobile image, or both - independently.
+async function findHero(id) {
+  await ensureBannerSchema();
+  return db('banners').where('id', id).where('type', 'hero').first();
+}
+
+// Replace the picture of one banner.
 async function updateHeroImages(req, res, next) {
-  const files = heroFiles(req);
   try {
-    await ensureBannerSchema();
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
-    if (!banner || (!files.desktop && !files.mobile)) {
-      cleanupHeroFiles(files);
+    const banner = await findHero(req.params.id);
+    const file = heroFile(req);
+    if (!banner || !file) {
+      cleanupHeroFiles(req);
       return res.redirect('/admin/banner');
     }
-
-    let desktopUrl;
-    let mobileUrl;
+    const device = cleanDevice(banner.device);
+    let url;
     try {
-      desktopUrl = await processHeroFile(files.desktop, 'hero');
-      mobileUrl = await processHeroFile(files.mobile, 'heroMobile');
+      url = await processHeroFile(file, SIZE_KEY[device]);
     } catch (e) {
-      cleanupHeroFiles(files);
+      cleanupHeroFiles(req);
       return renderWithError(req, res, IMAGE_ERROR_MESSAGE);
     }
-
-    const update = {};
-    const mobileOnly = banner.image_mobile_url && banner.image_mobile_url === banner.image_url;
-    if (desktopUrl) update.image_url = desktopUrl;
-    if (mobileUrl) {
-      update.image_mobile_url = mobileUrl;
-      // mobile-only banner: the shared file is replaced, so desktop follows it
-      if (mobileOnly && !desktopUrl) update.image_url = mobileUrl;
-    }
-    await db('banners').where('id', banner.id).update(update);
-
-    if (desktopUrl && banner.image_url !== banner.image_mobile_url) removeUploadedFile(banner.image_url);
-    if (mobileUrl && banner.image_mobile_url) removeUploadedFile(banner.image_mobile_url);
-
-    res.redirect('/admin/banner');
+    await db('banners').where('id', banner.id).update({ image_url: url, image_mobile_url: null });
+    await removeIfUnused(banner.image_url);
+    if (banner.image_mobile_url) await removeIfUnused(banner.image_mobile_url);
+    res.redirect(back(device));
   } catch (err) {
-    cleanupHeroFiles(files);
-    next(err);
-  }
-}
-
-// Delete the desktop image: desktop then falls back to the mobile image.
-async function removeHeroDesktop(req, res, next) {
-  try {
-    await ensureBannerSchema();
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
-    if (banner && banner.image_mobile_url && banner.image_mobile_url !== banner.image_url) {
-      await db('banners').where('id', banner.id).update({ image_url: banner.image_mobile_url });
-      removeUploadedFile(banner.image_url);
-    }
-    res.redirect('/admin/banner');
-  } catch (err) {
-    next(err);
-  }
-}
-
-// Go back to using the desktop image on mobile too.
-async function removeHeroMobile(req, res, next) {
-  try {
-    await ensureBannerSchema();
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
-    if (banner && banner.image_mobile_url) {
-      await db('banners').where('id', banner.id).update({ image_mobile_url: null });
-      if (banner.image_mobile_url !== banner.image_url) removeUploadedFile(banner.image_mobile_url);
-    }
-    res.redirect('/admin/banner');
-  } catch (err) {
+    cleanupHeroFiles(req);
     next(err);
   }
 }
 
 async function toggleHeroBanner(req, res, next) {
   try {
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
-    if (banner) {
-      await db('banners').where('id', banner.id).update({ is_active: !banner.is_active });
-    }
-    res.redirect('/admin/banner');
+    const banner = await findHero(req.params.id);
+    if (banner) await db('banners').where('id', banner.id).update({ is_active: !banner.is_active });
+    res.redirect(back(banner ? cleanDevice(banner.device) : 'desktop'));
   } catch (err) {
     next(err);
   }
@@ -197,29 +151,30 @@ async function toggleHeroBanner(req, res, next) {
 
 async function updateHeroTitle(req, res, next) {
   try {
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
+    const banner = await findHero(req.params.id);
     if (banner) {
       await db('banners').where('id', banner.id).update({
         title_vi: String(req.body.titleVi || '').trim().slice(0, 200) || null,
         title_en: String(req.body.titleEn || '').trim().slice(0, 200) || null
       });
     }
-    res.redirect('/admin/banner');
+    res.redirect(back(banner ? cleanDevice(banner.device) : 'desktop'));
   } catch (err) {
     next(err);
   }
 }
 
-// Swap a hero banner with its neighbour. The first ACTIVE hero banner is the
-// one shown on the homepage, so order matters.
+// Swap a banner with its neighbour in the same list (desktop or mobile).
 function moveHeroBanner(direction) {
   return async function (req, res, next) {
     try {
-      const list = await db('banners').where('type', 'hero').orderBy('sort_order').orderBy('id');
-      const idx = list.findIndex((b) => String(b.id) === String(req.params.id));
+      const banner = await findHero(req.params.id);
+      if (!banner) return res.redirect('/admin/banner');
+      const device = cleanDevice(banner.device);
+      const list = await db('banners').where({ type: 'hero', device }).orderBy('sort_order').orderBy('id');
+      const idx = list.findIndex((b) => String(b.id) === String(banner.id));
       const swapWith = direction === 'up' ? idx - 1 : idx + 1;
       if (idx >= 0 && swapWith >= 0 && swapWith < list.length) {
-        // normalise to a clean 1..n sequence, then swap
         const order = list.map((b) => b.id);
         const tmp = order[idx];
         order[idx] = order[swapWith];
@@ -228,7 +183,7 @@ function moveHeroBanner(direction) {
           await db('banners').where('id', order[i]).update({ sort_order: i + 1 });
         }
       }
-      res.redirect('/admin/banner');
+      res.redirect(back(device));
     } catch (err) {
       next(err);
     }
@@ -237,13 +192,13 @@ function moveHeroBanner(direction) {
 
 async function deleteHeroBanner(req, res, next) {
   try {
-    const banner = await db('banners').where('id', req.params.id).where('type', 'hero').first();
+    const banner = await findHero(req.params.id);
     if (banner) {
       await db('banners').where('id', banner.id).del();
-      removeUploadedFile(banner.image_url);
-      if (banner.image_mobile_url && banner.image_mobile_url !== banner.image_url) removeUploadedFile(banner.image_mobile_url);
+      await removeIfUnused(banner.image_url);
+      if (banner.image_mobile_url) await removeIfUnused(banner.image_mobile_url);
     }
-    res.redirect('/admin/banner');
+    res.redirect(back(banner ? cleanDevice(banner.device) : 'desktop'));
   } catch (err) {
     next(err);
   }
@@ -334,8 +289,6 @@ module.exports = {
   listBanners,
   createHeroBanner,
   updateHeroImages,
-  removeHeroMobile,
-  removeHeroDesktop,
   toggleHeroBanner,
   moveHeroBanner,
   deleteHeroBanner,

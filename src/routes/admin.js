@@ -133,8 +133,6 @@ router.get('/banner', bannerController.listBanners);
 const heroUpload = uploadBannerImage.fields([{ name: 'imageDesktop', maxCount: 1 }, { name: 'imageMobile', maxCount: 1 }]);
 router.post('/banner/chinh', heroUpload, bannerController.createHeroBanner);
 router.post('/banner/chinh/:id/anh', heroUpload, bannerController.updateHeroImages);
-router.post('/banner/chinh/:id/anh-mobile/xoa', bannerController.removeHeroMobile);
-router.post('/banner/chinh/:id/anh-desktop/xoa', bannerController.removeHeroDesktop);
 router.post('/banner/chinh/:id/tieu-de', bannerController.updateHeroTitle);
 router.post('/banner/chinh/:id/an-hien', bannerController.toggleHeroBanner);
 router.post('/banner/chinh/:id/len', bannerController.moveHeroBanner('up'));

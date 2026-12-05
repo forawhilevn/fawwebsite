@@ -1,8 +1,14 @@
 /* Home hero slider: auto-advance every 3s with cross-fade, arrows, dots, swipe. Works with Barba (delegated + one global tick). */
 (function () {
-  var last = 0, startX = null, startY = null;
+  var last = 0, startX = null, startY = null, touchRoot = null;
 
-  function slider() { return document.querySelector('[data-hero-slider]'); }
+  // there can be two sliders (desktop + mobile banners); only the one that is visible runs
+  function slider() {
+    var all = document.querySelectorAll('[data-hero-slider]');
+    for (var i = 0; i < all.length; i++) { if (all[i].offsetWidth > 0) return all[i]; }
+    return all[0] || null;
+  }
+  function own(e) { return e.target.closest ? e.target.closest('[data-hero-slider]') : null; }
   function slides(root) { return Array.prototype.slice.call(root.querySelectorAll('[data-hero-slide]')); }
 
   function go(root, n) {
@@ -23,8 +29,8 @@
   }
 
   document.addEventListener('click', function (e) {
-    var root = slider();
-    if (!root || !e.target.closest) return;
+    var root = own(e);
+    if (!root) return;
     var step = e.target.closest('[data-hero-step]');
     if (step) { go(root, current(root) + Number(step.getAttribute('data-hero-step'))); return; }
     var dot = e.target.closest('[data-hero-dot]');
@@ -32,12 +38,13 @@
   });
 
   document.addEventListener('touchstart', function (e) {
-    var root = slider();
-    if (!root || !e.target.closest || !e.target.closest('[data-hero-slider]')) { startX = null; return; }
+    var root = own(e);
+    if (!root) { startX = null; return; }
+    touchRoot = root;
     startX = e.touches[0].clientX; startY = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
-    var root = slider();
+    var root = touchRoot;
     if (!root || startX === null) return;
     var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
     startX = null;

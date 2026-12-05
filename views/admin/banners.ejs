@@ -14,99 +14,69 @@
     <% if (error) { %><p class="admin-error"><%= error %></p><% } %>
 
     <%
-      var liveIds = [];
-      heroBanners.forEach(function (b) { if (b.is_active && liveIds.length < 5) liveIds.push(b.id); });
+      var heroGroups = [
+        { device: 'desktop', list: desktopBanners, title: '🖥 Banner chính — Desktop', size: '1920×960 (ngang)', field: 'imageDesktop', imgCls: 'hero-cell__img--d', other: mobileBanners },
+        { device: 'mobile', list: mobileBanners, title: '📱 Banner chính — Mobile', size: '900×1100 (dọc)', field: 'imageMobile', imgCls: 'hero-cell__img--m', other: desktopBanners }
+      ];
     %>
 
-    <div class="admin-card">
-      <h2 style="margin-top:0; font-size:16px;">Trang chủ — Banner chính (hero)</h2>
+    <% heroGroups.forEach(function (g) {
+         var liveIds = [];
+         g.list.forEach(function (b) { if (b.is_active && liveIds.length < 5) liveIds.push(b.id); });
+    %>
+    <div class="admin-card" id="banner-<%= g.device %>">
+      <h2 style="margin-top:0; font-size:16px;"><%= g.title %></h2>
       <p style="font-size:13px; color:#71717a; margin-top:-4px;">
-        Vị trí: ngay đầu <a href="/" target="_blank">trang chủ</a>, trên danh sách sản phẩm.
-        Trang chủ chạy xoay vòng tối đa <strong>5 banner đầu đang bật</strong> (viền đỏ bên dưới), tự chuyển mỗi 5 giây. Dùng nút ↑ ↓ để đổi thứ tự, nút Ẩn để tạm loại một banner khỏi vòng xoay.
-        Mỗi banner có ảnh desktop (1920×960) và ảnh mobile (900×1100) riêng; có thể đổi từng ảnh độc lập.
+        Hiển thị ở đầu <a href="/" target="_blank">trang chủ</a> trên <strong><%= g.device === 'desktop' ? 'máy tính / tablet (màn hình rộng hơn 640px)' : 'điện thoại (màn hình từ 640px trở xuống)' %></strong>.
+        Kích thước ảnh: <strong><%= g.size %></strong>. Xoay vòng tối đa <strong>5 banner đầu đang bật</strong> (viền đỏ), tự chuyển mỗi 5 giây.
+        Danh sách này độc lập với danh sách <%= g.device === 'desktop' ? 'mobile' : 'desktop' %>: số lượng, hình và thứ tự có thể khác nhau.
+        <% if (!g.list.length) { %><br /><strong>Chưa có banner <%= g.device %>:</strong> <%= g.other.length ? 'trang chủ đang dùng banner ' + (g.device === 'desktop' ? 'mobile' : 'desktop') + ' cho cả ' + g.device + '.' : 'trang chủ sẽ không hiện phần banner đầu trang.' %><% } %>
       </p>
       <div class="hero-cards">
-        <% heroBanners.forEach(function(b, i) {
-             var hasMobile = !!b.image_mobile_url;
-             var hasDesktop = !!b.image_url && b.image_url !== b.image_mobile_url;
-        %>
-        <section class="hero-card<%= liveIds.indexOf(b.id) !== -1 ? ' is-live' : '' %><%= b.is_active ? '' : ' is-off' %>">
+        <% g.list.forEach(function(b, i) { %>
+        <section class="hero-card hero-card--single<%= liveIds.indexOf(b.id) !== -1 ? ' is-live' : '' %><%= b.is_active ? '' : ' is-off' %>">
+          <div class="hero-card__col hero-cell">
+            <img src="<%= b.image_url %>" alt="" class="hero-cell__img <%= g.imgCls %>" />
+            <form action="/admin/banner/chinh/<%= b.id %>/anh" method="post" enctype="multipart/form-data">
+              <label class="btn-pick">Đổi hình<input type="file" name="<%= g.field %>" accept="image/*" data-autosubmit hidden /></label>
+            </form>
+          </div>
           <div class="hero-card__col hero-card__info">
-              <div class="hero-item__status">Banner #<%= i + 1 %> · <%= liveIds.indexOf(b.id) !== -1 ? 'TRONG VÒNG XOAY (vị trí ' + (liveIds.indexOf(b.id) + 1) + ')' : (b.is_active ? 'Đang bật nhưng vượt quá 5 banner' : 'Đang ẩn') %></div>
-              <form action="/admin/banner/chinh/<%= b.id %>/tieu-de" method="post" class="admin-form" style="margin-top:8px;">
-                <label style="font-size:11px;">Chữ lớn trên ảnh (VI)</label>
-                <input type="text" name="titleVi" value="<%= b.title_vi || '' %>" maxlength="200" placeholder="Để trống = không hiện chữ" />
-                <label style="font-size:11px; margin-top:6px;">Chữ lớn trên ảnh (EN)</label>
-                <input type="text" name="titleEn" value="<%= b.title_en || '' %>" maxlength="200" />
-                <p class="admin-hint" style="margin:4px 0;">Để trống và lưu thì không hiện chữ trên ảnh. Chữ tự xuống dòng theo độ rộng.</p>
-                <button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 10px;">Lưu chữ</button>
-              </form>
-            </div>
-          <div class="hero-card__col hero-cell"><div class="hero-card__label">Ảnh desktop</div>
-              <% if (hasDesktop) { %>
-                <img src="<%= b.image_url %>" alt="" class="hero-cell__img hero-cell__img--d" />
-              <% } else { %>
-                <div class="hero-cell__empty hero-cell__empty--d">Chưa có<br />(đang dùng ảnh mobile)</div>
-              <% } %>
-              <form action="/admin/banner/chinh/<%= b.id %>/anh" method="post" enctype="multipart/form-data">
-                <label class="btn-pick"><%= hasDesktop ? 'Đổi ảnh desktop' : 'Thêm ảnh desktop' %><input type="file" name="imageDesktop" accept="image/*" data-autosubmit hidden /></label>
-              </form>
-              <% if (hasDesktop && hasMobile) { %>
-                <form action="/admin/banner/chinh/<%= b.id %>/anh-desktop/xoa" method="post" onsubmit="return confirm('Xoá ảnh desktop? Desktop sẽ dùng ảnh mobile.');">
-                  <button type="submit" class="link-danger">Xoá ảnh desktop</button>
-                </form>
-              <% } %>
-            </div>
-          <div class="hero-card__col hero-cell"><div class="hero-card__label">Ảnh mobile</div>
-              <% if (hasMobile) { %>
-                <img src="<%= b.image_mobile_url %>" alt="" class="hero-cell__img hero-cell__img--m" />
-              <% } else { %>
-                <div class="hero-cell__empty hero-cell__empty--m">Chưa có<br />(đang dùng ảnh desktop)</div>
-              <% } %>
-              <form action="/admin/banner/chinh/<%= b.id %>/anh" method="post" enctype="multipart/form-data">
-                <label class="btn-pick"><%= hasMobile ? 'Đổi ảnh mobile' : 'Thêm ảnh mobile' %><input type="file" name="imageMobile" accept="image/*" data-autosubmit hidden /></label>
-              </form>
-              <% if (hasMobile && hasDesktop) { %>
-                <form action="/admin/banner/chinh/<%= b.id %>/anh-mobile/xoa" method="post" onsubmit="return confirm('Xoá ảnh mobile? Mobile sẽ dùng ảnh desktop.');">
-                  <button type="submit" class="link-danger">Xoá ảnh mobile</button>
-                </form>
-              <% } %>
-            </div>
+            <div class="hero-item__status">Banner #<%= i + 1 %> · <%= liveIds.indexOf(b.id) !== -1 ? 'TRONG VÒNG XOAY (vị trí ' + (liveIds.indexOf(b.id) + 1) + ')' : (b.is_active ? 'Đang bật nhưng vượt quá 5 banner' : 'Đang ẩn') %></div>
+            <form action="/admin/banner/chinh/<%= b.id %>/tieu-de" method="post" class="admin-form" style="margin-top:8px;">
+              <label style="font-size:11px;">Chữ lớn trên hình (VI)</label>
+              <input type="text" name="titleVi" value="<%= b.title_vi || '' %>" maxlength="200" placeholder="Để trống = không hiện chữ" />
+              <label style="font-size:11px; margin-top:6px;">Chữ lớn trên hình (EN)</label>
+              <input type="text" name="titleEn" value="<%= b.title_en || '' %>" maxlength="200" />
+              <button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 10px; margin-top:6px;">Lưu chữ</button>
+            </form>
+          </div>
           <div class="hero-card__col hero-card__act">
-              <div class="hero-actions">
-                <form action="/admin/banner/chinh/<%= b.id %>/len" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;" <%= i === 0 ? 'disabled' : '' %>>↑</button></form>
-                <form action="/admin/banner/chinh/<%= b.id %>/xuong" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;" <%= i === heroBanners.length - 1 ? 'disabled' : '' %>>↓</button></form>
-                <form action="/admin/banner/chinh/<%= b.id %>/an-hien" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;"><%= b.is_active ? 'Ẩn' : 'Hiện' %></button></form>
-                <form action="/admin/banner/chinh/<%= b.id %>/xoa" method="post" onsubmit="return confirm('Xoá cả banner này?');"><button type="submit" class="admin-btn admin-btn--danger" style="font-size:11px; padding:4px 8px;">Xoá banner</button></form>
-              </div>
+            <div class="hero-actions">
+              <form action="/admin/banner/chinh/<%= b.id %>/len" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;" <%= i === 0 ? 'disabled' : '' %>>↑</button></form>
+              <form action="/admin/banner/chinh/<%= b.id %>/xuong" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;" <%= i === g.list.length - 1 ? 'disabled' : '' %>>↓</button></form>
+              <form action="/admin/banner/chinh/<%= b.id %>/an-hien" method="post"><button type="submit" class="admin-btn admin-btn--outline" style="font-size:11px; padding:4px 8px;"><%= b.is_active ? 'Ẩn' : 'Hiện' %></button></form>
+              <form action="/admin/banner/chinh/<%= b.id %>/xoa" method="post" onsubmit="return confirm('Xoá banner <%= g.device %> này?');"><button type="submit" class="admin-btn admin-btn--danger" style="font-size:11px; padding:4px 8px;">Xoá</button></form>
             </div>
+          </div>
         </section>
         <% }); %>
       </div>
-      <% if (heroBanners.length === 0) { %><p style="font-size:13px; color:#71717a;">Chưa có banner. Trang chủ sẽ không hiện phần banner đầu trang.</p><% } %>
       <form action="/admin/banner/chinh" method="post" enctype="multipart/form-data" class="admin-form upload-box">
-        <h3 style="margin:0 0 8px; font-size:14px;">Thêm banner mới</h3>
-        <p class="admin-hint">Chỉ cần tải một trong hai ảnh. Thiếu ảnh nào thì ảnh còn lại được dùng cho cả hai.</p>
-        <div class="hero-new">
-          <div>
-            <label>🖥 Ảnh desktop (1920×960)</label>
-            <input type="file" name="imageDesktop" accept="image/*" data-preview="#preview-hero-d" />
-            <div class="thumbs thumbs--preview" id="preview-hero-d" hidden></div>
-          </div>
-          <div>
-            <label>📱 Ảnh mobile (900×1100, dọc)</label>
-            <input type="file" name="imageMobile" accept="image/*" data-preview="#preview-hero-m" />
-            <div class="thumbs thumbs--preview" id="preview-hero-m" hidden></div>
-          </div>
-        </div>
-        <label>Tiêu đề lớn trên ảnh (VI) — để trống sẽ dùng khẩu hiệu mặc định</label>
-        <input type="text" name="titleVi" />
-        <label>Tiêu đề lớn trên ảnh (EN)</label>
-        <input type="text" name="titleEn" />
+        <h3 style="margin:0 0 8px; font-size:14px;">Thêm banner <%= g.device %></h3>
+        <input type="hidden" name="device" value="<%= g.device %>" />
+        <label>Hình (<%= g.size %>)</label>
+        <input type="file" name="<%= g.field %>" accept="image/*" required data-preview="#preview-hero-<%= g.device %>" />
+        <div class="thumbs thumbs--preview" id="preview-hero-<%= g.device %>" hidden></div>
+        <label>Chữ lớn trên hình (VI) — để trống = không hiện chữ</label>
+        <input type="text" name="titleVi" maxlength="200" />
+        <label>Chữ lớn trên hình (EN)</label>
+        <input type="text" name="titleEn" maxlength="200" />
         <input type="hidden" name="linkUrl" value="" />
-        <button type="submit" class="admin-btn" style="margin-top:12px;">Thêm banner chính</button>
+        <button type="submit" class="admin-btn" style="margin-top:12px;">Thêm banner <%= g.device %></button>
       </form>
     </div>
+    <% }); %>
 
     <div class="admin-card">
       <h2 style="margin-top:0; font-size:16px;">Trang Lookbook</h2>
