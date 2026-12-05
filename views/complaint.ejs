@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+<%- include('partials/head') %>
+</head>
+<body class="<%= bodyClass %>" data-barba="wrapper">
+<%- include('partials/preloader') %>
+<div data-barba="container" data-barba-namespace="complaint">
+<%- include('partials/header') %>
+
+<main>
+  <div class="page-shell page-shell--light">
+    <div class="container track">
+      <% var pfx = locale === 'en' ? '/en' : ''; var backUrl = pfx + '/track?code=' + encodeURIComponent(order.order_code); %>
+      <h1 class="page-title"><%= t('complaint.title') %></h1>
+
+      <% if (sent) { %>
+        <section class="track-card track-sent-card" role="status">
+          <h2 class="track-card__title"><%= t('complaint.sent.title') %></h2>
+          <p><%= t('track.complaint.sent') %></p>
+          <% if (ref) { %><p class="track-card__muted"><%= t('complaint.sent.ref') %>: <strong>KN<%= String(ref).padStart(4, '0') %></strong> · <%= order.order_code %></p><% } %>
+          <p class="track-card__muted"><%= t('complaint.sent.mail') %></p>
+          <div class="track-actions">
+            <a class="btn btn-primary" href="<%= backUrl %>"><%= t('complaint.sent.back') %></a>
+            <a class="btn btn-outline" href="<%= locale === 'en' ? '/en' : '/' %>"><%= t('order.backToHome') %></a>
+          </div>
+        </section>
+      <% } else { %>
+        <p class="track__intro"><%= t('complaint.intro') %></p>
+
+        <section class="track-card">
+          <div class="track-card__head">
+            <div>
+              <div class="track-card__muted"><%= t('complaint.order') %></div>
+              <div class="track-card__code"><%= order.order_code %></div>
+              <% if (placedAt) { %><div class="track-card__muted"><%= t('track.placedAt') %>: <%= placedAt %></div><% } %>
+            </div>
+            <span class="track-badge track-badge--<%= order.status %>"><%= t('track.status.' + order.status) %></span>
+          </div>
+        </section>
+
+        <% if (errors.length) { %>
+          <div class="form-error-box" role="alert" style="margin-top:18px;">
+            <strong><%= t('checkout.errorTitle') %></strong>
+            <ul><% errors.forEach(function (e) { %><li><%= e %></li><% }); %></ul>
+          </div>
+        <% } %>
+
+        <form action="<%= pfx %>/track/complaint" method="post" enctype="multipart/form-data" class="track__complaint">
+          <input type="hidden" name="code" value="<%= order.order_code %>" />
+          <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="track__hp" />
+
+          <section class="track-card">
+            <h2 class="track-card__title"><%= t('complaint.sec.contact') %></h2>
+            <div class="form-field">
+              <label><%= t('track.complaint.name') %></label>
+              <input type="text" name="customerName" value="<%= form.customerName || '' %>" maxlength="120" required autocomplete="name" />
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.email') %></label>
+              <input type="email" name="email" value="<%= form.email || '' %>" maxlength="160" required autocomplete="email" inputmode="email" />
+              <p class="field-hint"><%= t('complaint.emailHint') %></p>
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.phone') %></label>
+              <input type="tel" name="phone" value="<%= form.phone || '' %>" maxlength="40" autocomplete="tel" inputmode="tel" />
+            </div>
+          </section>
+
+          <section class="track-card">
+            <h2 class="track-card__title"><%= t('complaint.sec.issue') %></h2>
+            <div class="form-field">
+              <label><%= t('track.complaint.reason') %></label>
+              <select name="reason" required>
+                <option value="" disabled <%= form.reason ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
+                <% reasons.forEach(function (r) { %><option value="<%= r %>" <%= form.reason === r ? 'selected' : '' %>><%= t('track.reason.' + r) %></option><% }); %>
+              </select>
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.items') %></label>
+              <div class="complaint-items">
+                <% items.forEach(function (it) { var on = (form.itemIds || []).indexOf(String(it.id)) !== -1; %>
+                  <label class="complaint-item">
+                    <input type="checkbox" name="itemIds" value="<%= it.id %>" <%= on ? 'checked' : '' %> />
+                    <span><%= it.product_name %><% if (it.variant_label) { %> <em>(<%= it.variant_label %>)</em><% } %> × <%= it.quantity %></span>
+                  </label>
+                <% }); %>
+              </div>
+              <p class="field-hint"><%= t('complaint.itemsHint') %></p>
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.resolution') %></label>
+              <select name="resolution" required>
+                <option value="" disabled <%= form.resolution ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
+                <% resolutions.forEach(function (r) { %><option value="<%= r %>" <%= form.resolution === r ? 'selected' : '' %>><%= t('complaint.res.' + r) %></option><% }); %>
+              </select>
+            </div>
+          </section>
+
+          <section class="track-card">
+            <h2 class="track-card__title"><%= t('complaint.sec.payment') %></h2>
+            <p class="track-card__muted" style="margin-bottom:14px;"><%= t('complaint.pay.hint') %></p>
+            <div class="form-field">
+              <label><%= t('complaint.pay.amount') %></label>
+              <input type="text" name="payAmount" value="<%= form.payAmount || '' %>" maxlength="40" inputmode="numeric" />
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.pay.time') %></label>
+              <input type="text" name="payTime" value="<%= form.payTime || '' %>" maxlength="60" placeholder="<%= t('complaint.pay.timePh') %>" />
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.pay.bank') %></label>
+              <input type="text" name="payBank" value="<%= form.payBank || '' %>" maxlength="80" />
+            </div>
+            <div class="form-field">
+              <label><%= t('complaint.pay.note') %></label>
+              <input type="text" name="payNote" value="<%= form.payNote || '' %>" maxlength="160" />
+            </div>
+          </section>
+
+          <section class="track-card">
+            <h2 class="track-card__title"><%= t('complaint.sec.detail') %></h2>
+            <div class="form-field">
+              <label><%= t('track.complaint.message') %></label>
+              <textarea name="message" rows="6" maxlength="3000" required><%= form.message || '' %></textarea>
+            </div>
+            <div class="form-field">
+              <label><%= t('track.complaint.proof') %></label>
+              <input type="file" name="proof" accept="image/*" multiple />
+              <p class="field-hint"><%= t('track.complaint.proofHint') %></p>
+            </div>
+          </section>
+
+          <div class="track-actions">
+            <button type="submit" class="btn btn-primary"><%= t('track.complaint.send') %></button>
+            <a class="btn btn-outline" href="<%= backUrl %>"><%= t('complaint.cancel') %></a>
+          </div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+</div>
+<%- include('partials/scripts') %>
+</body>
+</html>

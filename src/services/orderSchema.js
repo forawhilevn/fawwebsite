@@ -46,12 +46,24 @@ function ensureComplaintSchema() {
         t.string('status', 20).notNullable().defaultTo('new');
         t.string('locale', 5).nullable();
         t.text('images').nullable();
+        t.string('phone', 40).nullable();
+        t.string('resolution', 40).nullable();
+        t.text('items_text').nullable();
+        t.text('pay_info').nullable();
         t.timestamp('created_at').defaultTo(db.fn.now());
         t.timestamp('handled_at').nullable();
       });
     }).then(() => db.schema.hasColumn('order_complaints', 'images')).then((has) => {
       if (has) return null;
       return db.schema.alterTable('order_complaints', (t) => { t.text('images').nullable(); });
+    }).then(() => db.schema.hasColumn('order_complaints', 'resolution')).then((has) => {
+      if (has) return null;
+      return db.schema.alterTable('order_complaints', (t) => {
+        t.string('phone', 40).nullable();
+        t.string('resolution', 40).nullable();
+        t.text('items_text').nullable();
+        t.text('pay_info').nullable();
+      });
     }).catch((err) => { complaintReady = null; throw err; });
   }
   return complaintReady;

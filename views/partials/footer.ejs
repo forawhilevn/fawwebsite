@@ -15,10 +15,10 @@
         forawh1le.iwd
       </a>
       <a href="<%= locale === 'en' ? '/en/policy?tab=shipping' : '/policy?tab=shipping' %>"><%= t('nav.shippingPolicy') %></a>
-      <a href="<%= locale === 'en' ? '/en/track' : '/track' %>"><%= t('nav.track') %></a>
       <% (typeof footerPages !== 'undefined' ? footerPages : []).forEach(function(fp) { %>
         <a href="<%= locale === 'en' ? '/en/p/' : '/p/' %><%= fp.slug %>"><%= fp.title %></a>
       <% }); %>
+      <a href="<%= locale === 'en' ? '/en/track' : '/track' %>" class="site-footer__track"><%= t('nav.track') %></a>
     </div>
   </div>
   <div class="site-footer__pattern">

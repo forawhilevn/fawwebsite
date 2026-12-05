@@ -97,43 +97,12 @@
           </div>
         </section>
 
-        <section class="track-card" id="complaint">
-          <h2 class="track-card__title"><%= t('track.complaint.title') %></h2>
-          <% if (sent) { %>
-            <div class="track-sent" role="status"><%= t('track.complaint.sent') %></div>
-          <% } else { %>
-            <p class="track-card__muted" style="margin-bottom:16px;"><%= t('track.complaint.intro') %></p>
-            <% if (complaintError) { %><div class="form-error-box" role="alert"><%= complaintError %></div><% } %>
-            <form action="<%= locale === 'en' ? '/en/track/complaint' : '/track/complaint' %>" method="post" enctype="multipart/form-data" class="track__complaint">
-              <input type="hidden" name="code" value="<%= order.order_code %>" />
-              <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="track__hp" />
-              <div class="form-field">
-                <label><%= t('track.complaint.name') %></label>
-                <input type="text" name="customerName" value="<%= form.customerName || '' %>" maxlength="120" required autocomplete="name" />
-              </div>
-              <div class="form-field">
-                <label><%= t('track.complaint.contact') %></label>
-                <input type="text" name="contact" value="<%= form.contact || '' %>" maxlength="160" required autocomplete="email" />
-              </div>
-              <div class="form-field">
-                <label><%= t('track.complaint.reason') %></label>
-                <select name="reason" required>
-                  <option value="" disabled <%= form.reason ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
-                  <% reasons.forEach(function (r) { %><option value="<%= r %>" <%= form.reason === r ? 'selected' : '' %>><%= t('track.reason.' + r) %></option><% }); %>
-                </select>
-              </div>
-              <div class="form-field">
-                <label><%= t('track.complaint.message') %></label>
-                <textarea name="message" rows="5" maxlength="3000" required><%= form.message || '' %></textarea>
-              </div>
-              <div class="form-field">
-                <label><%= t('track.complaint.proof') %></label>
-                <input type="file" name="proof" accept="image/*" multiple />
-                <p class="field-hint"><%= t('track.complaint.proofHint') %></p>
-              </div>
-              <button type="submit" class="btn btn-primary"><%= t('track.complaint.send') %></button>
-            </form>
-          <% } %>
+        <section class="track-card track-card--help">
+          <div>
+            <h2 class="track-card__title"><%= t('track.complaint.title') %></h2>
+            <p class="track-card__muted"><%= t('track.complaint.btnText') %></p>
+          </div>
+          <a class="btn btn-outline" href="<%= locale === 'en' ? '/en' : '' %>/track/complaint?code=<%= encodeURIComponent(order.order_code) %>"><%= t('track.complaint.open') %></a>
         </section>
       <% } %>
     </div>

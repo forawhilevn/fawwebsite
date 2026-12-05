@@ -7,6 +7,7 @@ const { ensureOrderShippingSchema, ensureOrderDepositSchema, ensureComplaintSche
 
 const STEPS = ['pending', 'confirmed', 'shipping', 'completed'];
 const REASONS = ['paidNotConfirmed', 'notReceived', 'late', 'damaged', 'wrongItem', 'size', 'payment', 'other'];
+const RESOLUTIONS = ['confirmPayment', 'resend', 'exchange', 'refund', 'advice'];
 
 // Tiny in-memory throttle (per IP) so order codes cannot be guessed in bulk and the form cannot be spammed.
 const hits = new Map();
@@ -62,6 +63,15 @@ function fmtDate(v, locale) {
 function cleanCode(v) { return String(v || '').trim().toUpperCase().replace(/\s+/g, ''); }
 function validCode(c) { return /^FAW[A-Z0-9]{4,30}$/.test(c); }
 
+async function loadOrderView(code) {
+  await ensureOrderShippingSchema();
+  await ensureOrderDepositSchema();
+  const order = await db('orders').where({ order_code: code }).first();
+  if (!order) return null;
+  const items = await db('order_items').where({ order_id: order.id });
+  return { order, items };
+}
+
 async function showTrack(req, res, next) {
   try {
     const locale = res.locals.locale;
@@ -71,8 +81,8 @@ async function showTrack(req, res, next) {
       title: `${t('track.title')} — FOR A WHILE`,
       bodyClass: 'page-track',
       code: raw,
-      order: null, items: [], steps: STEPS, stepIndex: 0, cancelled: false, placedAt: '',
-      error: '', sent: req.query.sent === '1', complaintError: req.query.err === 'many' ? t('track.tooMany') : '', reasons: REASONS, form: {}
+      order: null, items: [], steps: STEPS, stepIndex: 0, cancelled: false, placedAt: '', trackUrl: '',
+      error: ''
     };
     if (raw) {
       if (limited(req, 'lookup', 30, 10 * 60 * 1000)) {
@@ -80,14 +90,13 @@ async function showTrack(req, res, next) {
       } else if (!validCode(raw)) {
         view.error = t('track.notFound');
       } else {
-        await ensureOrderShippingSchema();
-        await ensureOrderDepositSchema();
-        const order = await db('orders').where({ order_code: raw }).first();
-        if (!order) {
+        const found = await loadOrderView(raw);
+        if (!found) {
           view.error = t('track.notFound');
         } else {
+          const order = found.order;
           view.order = order;
-          view.items = await db('order_items').where({ order_id: order.id });
+          view.items = found.items;
           view.cancelled = order.status === 'cancelled';
           view.stepIndex = Math.max(0, STEPS.indexOf(order.status));
           view.placedAt = fmtDate(order.created_at, locale);
@@ -101,52 +110,94 @@ async function showTrack(req, res, next) {
   }
 }
 
-async function submitComplaint(req, res, next) {
+function complaintView(res, found, extra) {
+  const t = res.locals.t;
+  return Object.assign({
+    title: `${t('complaint.title')} — FOR A WHILE`,
+    bodyClass: 'page-track page-complaint',
+    code: found.order.order_code,
+    order: found.order, items: found.items,
+    placedAt: fmtDate(found.order.created_at, res.locals.locale),
+    reasons: REASONS, resolutions: RESOLUTIONS,
+    errors: [], form: {}, sent: false, ref: ''
+  }, extra || {});
+}
+
+async function showComplaint(req, res, next) {
   try {
-    const t = res.locals.t;
     const prefix = res.locals.locale === 'en' ? '/en' : '';
-    const code = cleanCode(req.body.code);
-    const back = (q) => res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}${q || ''}#complaint`);
-    const files = savedNames(req);
-    if (String(req.body.website || '').trim()) { priv.remove(files); return back('&sent=1'); } // honeypot: pretend it worked
-    if (limited(req, 'complaint', 5, 60 * 60 * 1000)) { priv.remove(files); return back('&err=many'); }
-    if (!validCode(code)) { priv.remove(files); return res.redirect(`${prefix}/track`); }
-
-    await ensureComplaintSchema();
-    const order = await db('orders').where({ order_code: code }).first();
-    if (!order) { priv.remove(files); return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`); }
-
-    const name = String(req.body.customerName || '').trim().slice(0, 120);
-    const contact = String(req.body.contact || '').trim().slice(0, 160);
-    const reason = REASONS.includes(req.body.reason) ? req.body.reason : '';
-    const message = String(req.body.message || '').trim().slice(0, 3000);
-    const okContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) || /^(\+?84|0)\d{8,10}$/.test(contact.replace(/[\s.\-]/g, ''));
-    const imgBad = req.proofError || req.proofRejected;
-    if (!name || !okContact || !reason || message.length < 10 || imgBad) {
-      priv.remove(files);
-      // re-render the page with the typed values and a message in the right language
-      const items = await db('order_items').where({ order_id: order.id });
-      await ensureOrderShippingSchema();
-      const o = await db('orders').where({ id: order.id }).first();
-      return res.status(400).render('track', {
-        title: `${t('track.title')} — FOR A WHILE`, bodyClass: 'page-track', code,
-        order: o, items, steps: STEPS, stepIndex: Math.max(0, STEPS.indexOf(o.status)), cancelled: o.status === 'cancelled',
-        placedAt: fmtDate(o.created_at, res.locals.locale), trackUrl: /^https?:\/\//i.test(o.tracking_url || '') ? o.tracking_url : '',
-        error: '', sent: false, complaintError: imgBad ? t('track.complaint.errImage') : t('track.complaint.err'), reasons: REASONS,
-        form: { customerName: name, contact, reason, message }
-      });
-    }
-
-    const inserted = await db('order_complaints').insert({
-      order_id: order.id, order_code: order.order_code, customer_name: name, contact, reason, message, status: 'new', locale: res.locals.locale,
-      images: files.length ? JSON.stringify(files) : null
-    }).returning('id');
-    const id = typeof inserted[0] === 'object' ? inserted[0].id : inserted[0];
-    mailer.sendComplaint(id); // fire and forget: mail trouble must never block the customer
-    return back('&sent=1');
+    const code = cleanCode(req.query.code);
+    if (!validCode(code)) return res.redirect(`${prefix}/track`);
+    if (limited(req, 'lookup', 30, 10 * 60 * 1000)) return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`);
+    const found = await loadOrderView(code);
+    if (!found) return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`);
+    const errors = req.query.err === 'many' ? [res.locals.t('track.tooMany')] : [];
+    const ref = /^\d{1,9}$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
+    res.render('complaint', complaintView(res, found, { sent: req.query.sent === '1', ref, errors }));
   } catch (err) {
     next(err);
   }
 }
 
-module.exports = { showTrack, submitComplaint, uploadProof, REASONS };
+async function submitComplaint(req, res, next) {
+  try {
+    const t = res.locals.t;
+    const prefix = res.locals.locale === 'en' ? '/en' : '';
+    const code = cleanCode(req.body.code);
+    const base = `${prefix}/track/complaint?code=${encodeURIComponent(code)}`;
+    const files = savedNames(req);
+    if (String(req.body.website || '').trim()) { priv.remove(files); return res.redirect(base + '&sent=1'); } // honeypot
+    if (limited(req, 'complaint', 5, 60 * 60 * 1000)) { priv.remove(files); return res.redirect(base + '&err=many'); }
+    if (!validCode(code)) { priv.remove(files); return res.redirect(`${prefix}/track`); }
+
+    await ensureComplaintSchema();
+    const found = await loadOrderView(code);
+    if (!found) { priv.remove(files); return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`); }
+    const order = found.order;
+
+    const b = req.body;
+    const name = String(b.customerName || '').trim().slice(0, 120);
+    const email = String(b.email || '').trim().slice(0, 160);
+    const phone = String(b.phone || '').trim().slice(0, 40);
+    const reason = REASONS.includes(b.reason) ? b.reason : '';
+    const resolution = RESOLUTIONS.includes(b.resolution) ? b.resolution : '';
+    const message = String(b.message || '').trim().slice(0, 3000);
+    const picked = [].concat(b.itemIds || []).map((x) => String(x));
+    const itemsText = found.items.filter((it) => picked.includes(String(it.id)))
+      .map((it) => it.product_name + (it.variant_label ? ' (' + it.variant_label + ')' : '') + ' x' + it.quantity).join('\n');
+    const payLines = [
+      ['Số tiền đã chuyển', String(b.payAmount || '').trim().slice(0, 40)],
+      ['Thời gian chuyển', String(b.payTime || '').trim().slice(0, 60)],
+      ['Ngân hàng chuyển', String(b.payBank || '').trim().slice(0, 80)],
+      ['Nội dung chuyển khoản', String(b.payNote || '').trim().slice(0, 160)]
+    ].filter((p) => p[1]).map((p) => p[0] + ': ' + p[1]);
+
+    const errors = [];
+    if (!name) errors.push(t('complaint.err.name'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push(t('complaint.err.email'));
+    if (phone && !/^(\+?84|0)\d{8,10}$/.test(phone.replace(/[\s.\-]/g, ''))) errors.push(t('complaint.err.phone'));
+    if (!reason) errors.push(t('complaint.err.reason'));
+    if (!resolution) errors.push(t('complaint.err.resolution'));
+    if (message.length < 10) errors.push(t('complaint.err.message'));
+    if (req.proofError || req.proofRejected) errors.push(t('track.complaint.errImage'));
+    if (errors.length) {
+      priv.remove(files);
+      return res.status(400).render('complaint', complaintView(res, found, {
+        errors, form: Object.assign({}, b, { itemIds: picked, customerName: name, email, phone, message })
+      }));
+    }
+
+    const inserted = await db('order_complaints').insert({
+      order_id: order.id, order_code: order.order_code, customer_name: name, contact: email, phone: phone || null,
+      reason, resolution, items_text: itemsText || null, pay_info: payLines.length ? payLines.join('\n') : null,
+      message, status: 'new', locale: res.locals.locale, images: files.length ? JSON.stringify(files) : null
+    }).returning('id');
+    const id = typeof inserted[0] === 'object' ? inserted[0].id : inserted[0];
+    mailer.sendComplaint(id); // fire and forget: mail trouble must never block the customer
+    return res.redirect(base + '&sent=1&ref=' + id);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { showTrack, showComplaint, submitComplaint, uploadProof, REASONS };

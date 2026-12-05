@@ -20,9 +20,15 @@
               <td style="white-space:nowrap;"><%= c.created_at ? new Date(c.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '' %></td>
               <td><% if (c.orderExists) { %><a href="/admin/don-hang/<%= c.order_id %>"><%= c.order_code %></a><% } else { %><%= c.order_code %><% } %></td>
               <td><%= c.customer_name %></td>
-              <td><%= c.contact %></td>
-              <td><%= c.reasonLabel %></td>
-              <td style="white-space:pre-wrap; max-width:360px; overflow-wrap:anywhere;"><%= c.message %><% if (c.imageList && c.imageList.length) { %>
+              <td><%= c.contact %><% if (c.phone) { %><br><%= c.phone %><% } %></td>
+              <td><%= c.reasonLabel %><% if (c.resolutionLabel) { %><br><small style="opacity:.7;">Mong muốn: <%= c.resolutionLabel %></small><% } %></td>
+              <td style="white-space:pre-wrap; max-width:360px; overflow-wrap:anywhere;"><%= c.message %><% if (c.items_text) { %>
+
+<b>Sản phẩm:</b>
+<%= c.items_text %><% } %><% if (c.pay_info) { %>
+
+<b>Chuyển khoản:</b>
+<%= c.pay_info %><% } %><% if (c.imageList && c.imageList.length) { %>
                 <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; white-space:normal;">
                   <% c.imageList.forEach(function (img) { %><a href="/admin/khieu-nai/anh/<%= img %>" target="_blank" rel="noopener"><img src="/admin/khieu-nai/anh/<%= img %>" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #ddd;" /></a><% }); %>
                 </div><% } %></td>

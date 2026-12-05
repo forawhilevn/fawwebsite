@@ -22,6 +22,8 @@ function serveProof(req, res) {
   res.sendFile(p, (err) => { if (err && !res.headersSent) res.status(404).end(); });
 }
 
+const RESOLUTION_LABELS = { confirmPayment: 'Xác nhận thanh toán', resend: 'Giao lại / gửi bù hàng', exchange: 'Đổi hàng', refund: 'Hoàn tiền', advice: 'Chỉ cần tư vấn' };
+
 async function listComplaints(req, res, next) {
   try {
     await ensureComplaintSchema();
@@ -31,7 +33,7 @@ async function listComplaints(req, res, next) {
     const exist = new Set(orders.map((o) => o.id));
     res.render('admin/complaints', {
       title: 'Khiếu nại - FAW Admin',
-      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: REASON_LABELS[r.reason] || r.reason, imageList: parseImages(r.images) })),
+      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: REASON_LABELS[r.reason] || r.reason, imageList: parseImages(r.images), resolutionLabel: RESOLUTION_LABELS[r.resolution] || '' })),
       newCount: rows.filter((r) => r.status === 'new').length
     });
   } catch (err) {

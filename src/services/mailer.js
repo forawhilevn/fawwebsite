@@ -313,6 +313,9 @@ async function sendShippingUpdate(orderId) {
   }
 }
 
+const RLBL = { paidNotConfirmed: 'Đã thanh toán nhưng FAW chưa xác nhận', notReceived: 'Chưa nhận được hàng', late: 'Giao hàng chậm', damaged: 'Hàng lỗi / hư hỏng', wrongItem: 'Giao sai sản phẩm', size: 'Đổi size / không vừa', payment: 'Vấn đề thanh toán', other: 'Khác' };
+const SLBL = { confirmPayment: 'Xác nhận thanh toán', resend: 'Giao lại / gửi bù hàng', exchange: 'Đổi hàng', refund: 'Hoàn tiền', advice: 'Chỉ cần tư vấn' };
+
 // New complaint from the tracking page: mail to FAW (+ a receipt to the customer when they left an e-mail).
 async function sendComplaint(complaintId) {
   try {
@@ -330,8 +333,12 @@ async function sendComplaint(complaintId) {
       '<h2 style="font-size:18px;margin:0 0 12px;">Khiếu nại mới — ' + esc(c.order_code) + '</h2>' +
       '<p style="margin:0 0 6px;"><b>Khách:</b> ' + esc(c.customer_name) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Liên hệ:</b> ' + esc(c.contact) + '</p>' +
-      '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(c.reason) + '</p>' +
+      '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(RLBL[c.reason] || c.reason) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Ảnh đính kèm:</b> ' + (c.images ? JSON.parse(c.images).length : 0) + '</p>' +
+      (c.phone ? '<p style="margin:0 0 6px;"><b>SĐT:</b> ' + esc(c.phone) + '</p>' : '') +
+      (c.resolution ? '<p style="margin:0 0 6px;"><b>Mong muốn:</b> ' + esc(SLBL[c.resolution] || c.resolution) + '</p>' : '') +
+      (c.items_text ? '<p style="margin:0 0 6px;white-space:pre-wrap;"><b>Sản phẩm liên quan:</b><br>' + esc(c.items_text) + '</p>' : '') +
+      (c.pay_info ? '<p style="margin:0 0 6px;white-space:pre-wrap;"><b>Thông tin chuyển khoản:</b><br>' + esc(c.pay_info) + '</p>' : '') +
       '<p style="margin:12px 0;white-space:pre-wrap;line-height:1.5;">' + esc(c.message) + '</p>' +
       '<p><a href="' + esc(base + '/admin/khieu-nai') + '">Mở trang quản trị</a></p></div>';
     let files = [];
