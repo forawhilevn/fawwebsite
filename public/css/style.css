@@ -3785,3 +3785,20 @@ html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child .
 .order-actions label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 600; }
 .order-actions select { height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; }
 .order-actions .admin-btn { height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0 18px; white-space: nowrap; }
+
+/* phones / tablets: the sticky pattern layer is an in-flow child, so it only covered the
+   content box and left the wrap's padding as plain colour bands. Stretch it over the padding
+   (--grid-bg-pad is 1 for the sticky layer, 0 for the scrolling absolute layer). */
+@media (max-width: 1024px), (hover: none) {
+  .product-grid-wrap::before {
+    width: calc(100% + 2 * var(--space-5) * var(--grid-bg-pad, 1));
+    margin-left: calc(-1 * var(--space-5) * var(--grid-bg-pad, 1));
+    margin-top: calc(-1 * var(--space-6) * var(--grid-bg-pad, 1));
+    margin-bottom: calc(var(--grid-bg-mb, -100vh) + var(--space-6) * var(--grid-bg-pad, 1));
+  }
+}
+@supports (height: 100lvh) {
+  @media (max-width: 1024px), (hover: none) {
+    .product-grid-wrap::before { margin-bottom: calc(var(--grid-bg-mbl, -100lvh) + var(--space-6) * var(--grid-bg-pad, 1)); }
+  }
+}

@@ -39,6 +39,7 @@ function buildCss(s) {
     '--grid-bg-mb:' + (bg.fixed ? '-100vh' : '0') + ';' +
     '--grid-bg-hl:' + (bg.fixed ? '100lvh' : '100%') + ';' +
     '--grid-bg-mbl:' + (bg.fixed ? '-100lvh' : '0') + ';' +
+    '--grid-bg-pad:' + (bg.fixed ? '1' : '0') + ';' +
     '}';
 }
 
