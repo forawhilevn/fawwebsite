@@ -2,6 +2,8 @@ window.FAWMotion = window.FAWMotion || {};
 
 window.FAWMotion.initSmoothScroll = function initSmoothScroll() {
   if (!window.Lenis || !window.gsap) return null;
+  // Phones/tablets scroll natively: smoother, and no extra work on every frame.
+  if (window.FAWMotion.isTouch) return null;
 
   const lenis = new Lenis({
     duration: 1.1,

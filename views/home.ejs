@@ -16,11 +16,11 @@
     <div class="hero__slide<%= i === 0 ? ' is-active' : '' %>" data-hero-slide<%= i === 0 ? '' : ' aria-hidden="true"' %>>
       <picture>
         <% if (b.image_mobile_url) { %><source media="(max-width: 640px)" srcset="<%= b.image_mobile_url %>" /><% } %>
-        <img class="hero__bg" data-parallax="12"<%= i === 0 ? ' data-reveal data-reveal-slow' : '' %> src="<%= b.image_url %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>" draggable="false" />
+        <img class="hero__bg" data-parallax="12"<%= i === 0 ? ' fetchpriority="high" decoding="async"' : '' %> src="<%= b.image_url %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>" draggable="false" />
       </picture>
       <% if (b.title) { %>
       <div class="hero__content">
-        <% if (i === 0) { %><h1 class="hero__title" data-reveal data-reveal-slow><%= b.title %></h1><% } else { %><h2 class="hero__title"><%= b.title %></h2><% } %>
+        <% if (i === 0) { %><h1 class="hero__title"><%= b.title %></h1><% } else { %><h2 class="hero__title"><%= b.title %></h2><% } %>
       </div>
       <% } %>
     </div>

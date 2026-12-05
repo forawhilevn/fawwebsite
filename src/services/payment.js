@@ -1,8 +1,18 @@
+// Every order is paid through a VietQR code:
+//  - vietqr: the customer pays 100% of the order.
+//  - cod:    the customer pays a 50% deposit (on the goods) by QR now, the rest to the courier on delivery.
 function listMethods(t) {
   return [
     { key: 'vietqr', label: t('checkout.paymentMethod.vietqr') },
     { key: 'cod', label: t('checkout.paymentMethod.cod') }
   ];
+}
+
+// How much the QR code asks for right now.
+function amountDueNow(order) {
+  const deposit = Number(order.deposit_amount) || 0;
+  if (order.payment_method === 'cod' && deposit > 0) return deposit;
+  return order.total;
 }
 
 function buildVietQrUrl(order) {
@@ -11,13 +21,19 @@ function buildVietQrUrl(order) {
   const template = process.env.VIETQR_TEMPLATE || 'compact2';
   const accountName = encodeURIComponent(process.env.VIETQR_ACCOUNT_NAME || '');
   const addInfo = encodeURIComponent(order.order_code);
-  return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${order.total}&addInfo=${addInfo}&accountName=${accountName}`;
+  return `https://img.vietqr.io/image/${bankId}-${accountNo}-${template}.png?amount=${amountDueNow(order)}&addInfo=${addInfo}&accountName=${accountName}`;
 }
 
 function getInstructions(order, t) {
-  if (order.payment_method === 'vietqr') {
+  const deposit = Number(order.deposit_amount) || 0;
+  const isCodDeposit = order.payment_method === 'cod' && deposit > 0;
+
+  if (order.payment_method === 'vietqr' || isCodDeposit) {
     return {
       method: 'vietqr',
+      isDeposit: isCodDeposit,
+      amount: amountDueNow(order),
+      remaining: isCodDeposit ? Math.max(0, order.total - deposit) : 0,
       qrImageUrl: buildVietQrUrl(order),
       bankName: process.env.VIETQR_BANK_ID || '',
       accountName: process.env.VIETQR_ACCOUNT_NAME || '',
@@ -26,10 +42,11 @@ function getInstructions(order, t) {
     };
   }
 
+  // old COD orders (placed before the deposit rule)
   return {
     method: 'cod',
     lines: [t('order.codInstructions'), `${t('order.code')}: ${order.order_code}`]
   };
 }
 
-module.exports = { listMethods, buildVietQrUrl, getInstructions };
+module.exports = { listMethods, buildVietQrUrl, getInstructions, amountDueNow };

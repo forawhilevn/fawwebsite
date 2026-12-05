@@ -161,7 +161,7 @@ function esc(v) {
 
 const COPY = {
   vi: {
-    payCod: 'Thanh toán khi nhận hàng (COD)', payQr: 'Chuyển khoản QR',
+    payCod: 'COD — cọc 50% tiền hàng qua QR', payQr: 'Chuyển khoản QR (100%)', deposit: 'Cọc trước (50% tiền hàng)', remaining: 'Còn lại khi nhận hàng',
     item: 'Sản phẩm', qty: 'SL', price: 'Giá', subtotal: 'Tạm tính', ship: 'Phí vận chuyển', discount: 'Giảm giá', total: 'Tổng cộng',
     name: 'Họ tên', phone: 'Điện thoại', email: 'Email', address: 'Địa chỉ', note: 'Ghi chú', payment: 'Thanh toán',
     custSubject: (c) => 'FAW — Xác nhận đơn hàng ' + c,
@@ -171,7 +171,7 @@ const COPY = {
     adminTitle: 'Có đơn hàng mới'
   },
   en: {
-    payCod: 'Cash on delivery (COD)', payQr: 'QR bank transfer',
+    payCod: 'COD — 50% deposit by QR', payQr: 'QR bank transfer (100%)', deposit: 'Deposit (50% of goods)', remaining: 'Remaining on delivery',
     item: 'Item', qty: 'Qty', price: 'Price', subtotal: 'Subtotal', ship: 'Shipping', discount: 'Discount', total: 'Total',
     name: 'Name', phone: 'Phone', email: 'Email', address: 'Address', note: 'Note', payment: 'Payment',
     custSubject: (c) => 'FAW — Order confirmation ' + c,
@@ -209,6 +209,9 @@ function build(order, items, lang, kind) {
       tot(c.ship, formatVND(order.shipping_fee || 0)) +
       (order.discount_amount ? tot(c.discount, '-' + formatVND(order.discount_amount)) : '') +
       tot(c.total, formatVND(order.total), true) +
+      (order.payment_method === 'cod' && Number(order.deposit_amount) > 0
+        ? tot(c.deposit, formatVND(order.deposit_amount)) + tot(c.remaining, formatVND(Math.max(0, order.total - order.deposit_amount)))
+        : '') +
     '</table>' +
     '<p style="margin:20px 0 0;"><a href="' + esc(link) + '" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.viewOrder) + '</a></p>' +
     '</div>';
@@ -216,7 +219,9 @@ function build(order, items, lang, kind) {
     kind === 'admin' ? c.adminTitle + ' ' + order.order_code : c.custTitle + ' ' + order.order_code,
     c.name + ': ' + order.customer_name, c.phone + ': ' + order.phone, c.address + ': ' + order.address, c.payment + ': ' + pay, '',
     items.map((i) => '- ' + i.product_name + (i.variant_label ? ' (' + i.variant_label + ')' : '') + ' x' + i.quantity + ' = ' + formatVND(i.price * i.quantity)).join('\n'),
-    '', c.total + ': ' + formatVND(order.total), link
+    '', c.total + ': ' + formatVND(order.total),
+    order.payment_method === 'cod' && Number(order.deposit_amount) > 0 ? c.deposit + ': ' + formatVND(order.deposit_amount) + ' | ' + c.remaining + ': ' + formatVND(Math.max(0, order.total - order.deposit_amount)) : '',
+    link
   ].join('\n');
   return { html, text, subject: kind === 'admin' ? '[FAW] ' + c.adminTitle + ' ' + order.order_code + ' — ' + formatVND(order.total) : c.custSubject(order.order_code) };
 }
@@ -246,4 +251,66 @@ async function sendNewOrder(orderId) {
   }
 }
 
-module.exports = { sendMail, isConfigured, buildMessage, sendNewOrder };
+const SHIP_COPY = {
+  vi: {
+    subject: (c) => 'FAW — Đơn hàng ' + c + ' đã được giao cho đơn vị vận chuyển',
+    title: 'Đơn hàng của bạn đang trên đường giao!',
+    intro: 'FOR A WHILE đã bàn giao đơn hàng cho đơn vị vận chuyển. Bạn có thể dùng mã vận đơn bên dưới để theo dõi.',
+    brandCode: 'Mã đơn hàng FAW', carrier: 'Đơn vị vận chuyển', tracking: 'Mã vận đơn', track: 'Theo dõi đơn hàng', view: 'Xem đơn hàng',
+    cod: 'Số tiền thu khi nhận hàng', item: 'Sản phẩm'
+  },
+  en: {
+    subject: (c) => 'FAW — Order ' + c + ' has been handed to the carrier',
+    title: 'Your order is on its way!',
+    intro: 'FOR A WHILE has handed your order to the carrier. Use the tracking code below to follow it.',
+    brandCode: 'FAW order code', carrier: 'Carrier', tracking: 'Tracking code', track: 'Track your order', view: 'View your order',
+    cod: 'Amount to pay on delivery', item: 'Item'
+  }
+};
+
+// Second e-mail to the customer: shipping carrier + tracking code (sent from the admin order page).
+// Returns { ok, reason } so the admin can see what happened.
+async function sendShippingUpdate(orderId) {
+  try {
+    const t = getTransport();
+    if (!t) return { ok: false, reason: 'Chưa cấu hình gửi email (MAIL_USER / MAIL_PASS).' };
+    const order = await db('orders').where({ id: orderId }).first();
+    if (!order) return { ok: false, reason: 'Không tìm thấy đơn hàng.' };
+    if (!order.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(order.email)) return { ok: false, reason: 'Khách không để email nên không gửi được.' };
+    if (!order.tracking_code) return { ok: false, reason: 'Chưa có mã vận đơn.' };
+    const items = await db('order_items').where({ order_id: order.id });
+    const lang = order.locale === 'en' ? 'en' : 'vi';
+    const c = SHIP_COPY[lang];
+    const base = String(process.env.SITE_URL || 'https://forawhile.world').replace(/\/+$/, '');
+    const link = base + (order.locale === 'en' ? '/en' : '') + '/order/' + order.order_code;
+    const codDue = order.payment_method === 'cod' && Number(order.deposit_amount) > 0 ? Math.max(0, order.total - order.deposit_amount) : 0;
+    const row = (a, b) => '<tr><td style="padding:6px 14px 6px 0;color:#777;vertical-align:top;">' + esc(a) + '</td><td style="padding:6px 0;font-weight:600;">' + b + '</td></tr>';
+    const trackUrl = /^https?:\/\//i.test(order.tracking_url || '') ? order.tracking_url : '';
+    const html =
+      '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
+      '<h1 style="font-size:20px;margin:0 0 4px;color:#eb252a;">FOR A WHILE</h1>' +
+      '<h2 style="font-size:18px;margin:0 0 12px;">' + esc(c.title) + '</h2>' +
+      '<p style="margin:0 0 16px;line-height:1.5;">' + esc(c.intro) + '</p>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px;">' +
+        row(c.brandCode, esc(order.order_code)) + row(c.carrier, esc(order.carrier || '')) + row(c.tracking, esc(order.tracking_code)) +
+        (codDue ? row(c.cod, esc(formatVND(codDue))) : '') +
+      '</table>' +
+      '<p style="margin:0 0 6px;color:#777;font-size:13px;">' + esc(c.item) + ':</p>' +
+      '<ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.6;">' +
+        items.map((i) => '<li>' + esc(i.product_name) + (i.variant_label ? ' (' + esc(i.variant_label) + ')' : '') + ' × ' + esc(i.quantity) + '</li>').join('') + '</ul>' +
+      '<p style="margin:0;">' +
+        (trackUrl ? '<a href="' + esc(trackUrl) + '" style="display:inline-block;margin-right:8px;padding:10px 18px;background:#eb252a;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.track) + '</a>' : '') +
+        '<a href="' + esc(link) + '" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.view) + '</a></p>' +
+      '</div>';
+    const text = [c.title, '', c.intro, '', c.brandCode + ': ' + order.order_code, c.carrier + ': ' + (order.carrier || ''), c.tracking + ': ' + order.tracking_code,
+      codDue ? c.cod + ': ' + formatVND(codDue) : '', trackUrl ? c.track + ': ' + trackUrl : '', link].filter((x) => x !== '').join('\n');
+    await t.sendMail({ from: '"FOR A WHILE" <' + mailUser() + '>', to: order.email, subject: c.subject(order.order_code), html, text, replyTo: process.env.MAIL_TO || mailUser() });
+    return { ok: true };
+  } catch (err) {
+    const reason = err && err.message ? err.message : String(err);
+    console.error('[mailer] gửi mã vận đơn lỗi:', reason);
+    return { ok: false, reason: 'Gửi email lỗi: ' + reason };
+  }
+}
+
+module.exports = { sendMail, isConfigured, buildMessage, sendNewOrder, sendShippingUpdate };

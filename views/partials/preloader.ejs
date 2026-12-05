@@ -1,5 +1,13 @@
-<div class="preloader" id="preloader" aria-hidden="true">
+<div class="preloader" id="preloader" aria-hidden="true" style="pointer-events:none">
   <div class="preloader__mark">
     <img src="/images/logo/logo-mark.png" alt="" />
   </div>
 </div>
+<script>
+(function () {
+  var el = document.getElementById('preloader');
+  try { if (sessionStorage.getItem('faw_preloader_shown')) el.style.display = 'none'; } catch (e) {}
+  // safety net: whatever happens, the splash is gone after 2s
+  setTimeout(function () { el.style.display = 'none'; }, 2000);
+})();
+</script>

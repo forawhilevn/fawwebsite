@@ -1037,3 +1037,22 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+
+// Narrow window / phone: the left menu becomes a slide-in drawer opened by the burger button.
+(function () {
+  function setOpen(open) {
+    document.body.classList.toggle('admin-nav-open', open);
+    var b = document.querySelector('[data-admin-burger]');
+    if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-admin-burger]')) { setOpen(!document.body.classList.contains('admin-nav-open')); return; }
+    if (t.closest('[data-admin-burger-close]')) { setOpen(false); return; }
+    if (document.body.classList.contains('admin-nav-open') && t.closest('.admin-sidebar nav a')) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 900) setOpen(false); });
+})();

@@ -61,6 +61,8 @@
             <% }); %>
           </div>
 
+          <p class="payment-hint"><%= t('checkout.qrRequired') %></p>
+
           <% if (errors.length > 0) { %>
             <p class="form-error" style="margin-top: 12px;">
               <% errors.forEach(function(err) { %><%= err.msg %><br/><% }); %>
@@ -84,7 +86,7 @@
             </div>
 
             <div data-checkout-totals data-quote-url="<%= locale === 'en' ? '/en/checkout/quote' : '/checkout/quote' %>">
-              <%- include('partials/checkout-totals', { pricing: pricing }) %>
+              <%- include('partials/checkout-totals', { pricing: pricing, method: (formData && formData.paymentMethod === 'cod') ? 'cod' : 'vietqr' }) %>
             </div>
           </div>
 

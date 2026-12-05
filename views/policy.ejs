@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+<%- include('partials/head') %>
+</head>
+<body class="<%= bodyClass %>" data-barba="wrapper">
+<%- include('partials/preloader') %>
+<div data-barba="container" data-barba-namespace="policy">
+<%- include('partials/header') %>
+
+<main>
+  <div class="page-shell--light" data-policy-tabs>
+    <div class="policy-tabs" role="tablist" aria-label="<%= t('policy.tabsLabel') %>">
+      <% ['return', 'shipping'].forEach(function (key) { %>
+        <button type="button" role="tab" class="policy-tab<%= activeTab === key ? ' is-active' : '' %>" data-policy-tab="<%= key %>" aria-selected="<%= activeTab === key ? 'true' : 'false' %>"><%= parts[key].label %></button>
+      <% }); %>
+    </div>
+
+    <% ['return', 'shipping'].forEach(function (key) { %>
+    <section class="policy-panel<%= activeTab === key ? ' is-active' : '' %>" data-policy-panel="<%= key %>" role="tabpanel"<%= activeTab === key ? '' : ' hidden' %>>
+      <div class="policy-layout">
+        <div class="policy-content">
+          <%- parts[key].html %>
+        </div>
+        <% if (parts[key].image) { %>
+        <div class="policy-mascot">
+          <img src="<%= parts[key].image %>" alt="" loading="lazy" />
+        </div>
+        <% } %>
+      </div>
+    </section>
+    <% }); %>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+</div>
+<%- include('partials/scripts') %>
+</body>
+</html>

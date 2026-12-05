@@ -114,6 +114,7 @@ router.post('/san-pham/:id/size-chart/xoa', sizeChartController.deleteSizeChart)
 router.get('/don-hang', orderAdminController.listOrders);
 router.get('/don-hang/:id', orderAdminController.showOrder);
 router.post('/don-hang/:id/trang-thai', orderAdminController.updateStatus);
+router.post('/don-hang/:id/van-chuyen', orderAdminController.saveShipping);
 router.post('/don-hang/:id/thanh-toan', orderAdminController.markPaid);
 router.post('/don-hang/:id/huy-thanh-toan', orderAdminController.markUnpaid);
 

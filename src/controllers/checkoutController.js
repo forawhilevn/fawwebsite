@@ -7,6 +7,7 @@ const pricingService = require('../services/pricing');
 const { ensurePromoSchema } = require('../services/promoSchema');
 const { generateOrderCode } = require('../utils/format');
 const mailer = require('../services/mailer');
+const { ensureOrderDepositSchema } = require('../services/orderSchema');
 
 async function showCheckout(req, res, next) {
   try {
@@ -42,8 +43,9 @@ async function quote(req, res, next) {
       codeInput: req.query.code,
       locale: res.locals.locale
     });
+    const method = req.query.method === 'cod' ? 'cod' : 'vietqr';
     const html = await new Promise((resolve, reject) => {
-      res.render('partials/checkout-totals', { pricing }, (err, out) => (err ? reject(err) : resolve(out)));
+      res.render('partials/checkout-totals', { pricing, method }, (err, out) => (err ? reject(err) : resolve(out)));
     });
     res.json({ ok: true, html });
   } catch (err) {
@@ -61,6 +63,7 @@ const checkoutValidators = [
 async function submitOrder(req, res, next) {
   try {
     await ensurePromoSchema();
+    await ensureOrderDepositSchema();
     const cart = await cartService.getCartDetails(req, res.locals.locale);
     if (cart.items.length === 0) {
       return res.redirect('/cart');
@@ -111,6 +114,7 @@ async function submitOrder(req, res, next) {
         shipping_zone: pricing.zone,
         promo_note: pricing.note || null,
         total: pricing.total,
+        deposit_amount: req.body.paymentMethod === 'cod' ? pricing.deposit : 0,
         locale: res.locals.locale
       })
       .returning('id');

@@ -38,6 +38,13 @@
 <meta name="twitter:image" content="<%= shareUrl %>/images/share/og-image.jpg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet" /></noscript>
+<script>
+// Reveal animations hide content only while the motion scripts are really running;
+// if they are slow or fail, everything is shown after 2.5s so the page never stays blank.
+document.documentElement.classList.add('motion-on');
+setTimeout(function () { if (!window.__fawMotionReady) document.documentElement.classList.remove('motion-on'); }, 2500);
+</script>
 <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>" />
 <% if (typeof gridBgCss !== 'undefined' && gridBgCss) { %><style><%- gridBgCss %></style><% } %>

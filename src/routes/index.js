@@ -21,8 +21,10 @@ router.get('/lifestyle', pagesController.showLifestyle);
 router.get('/stores', storesController.showStores);
 router.get('/p/:slug', pageController.showCustom);
 router.get('/about', pagesController.showAbout);
-router.get('/shipping-policy', pagesController.showShippingPolicy);
-router.get('/return-policy', pagesController.showReturnPolicy);
+router.get('/policy', pagesController.showPolicy);
+// old links keep working: they open the combined policy page on the right tab
+router.get('/shipping-policy', (req, res) => res.redirect(301, req.baseUrl + '/policy?tab=shipping'));
+router.get('/return-policy', (req, res) => res.redirect(301, req.baseUrl + '/policy?tab=return'));
 router.get('/contact', pagesController.showContact);
 
 router.get('/cart', cartController.showCart);

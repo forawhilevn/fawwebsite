@@ -758,7 +758,7 @@ body:not(.page-home) main { padding-top: var(--page-top); }
   will-change: transform;
 }
 
-[data-reveal] {
+html.motion-on [data-reveal] {
   opacity: 0;
   transform: translateY(24px);
 }
@@ -3560,3 +3560,84 @@ html.intro-running:not(.intro-revealed) .section__title { animation-play-state: 
   text-align: center; white-space: normal; overflow-wrap: anywhere; border-radius: 14px;
   font-size: clamp(12px, 3.2vw, 14px); line-height: 1.5;
 }
+
+/* ==========================================================================
+   Contact menu / policy page / admin drawer / mobile product area
+   ========================================================================== */
+
+/* policy page: switch between the two policies */
+.policy-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; padding: var(--space-5) var(--space-4) 0; }
+.policy-tab {
+  padding: 11px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(150,150,156,.18); color: inherit;
+  font-family: var(--font-body); font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.policy-tab:hover { border-color: var(--color-red); transform: translateY(-1px); }
+.policy-tab.is-active { background: var(--color-red); border-color: var(--color-red); color: #fff; }
+.policy-panel[hidden] { display: none; }
+.policy-panel.is-active .policy-layout { animation: policyIn .35s ease both; }
+@keyframes policyIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.policy-panel .policy-layout { padding-top: var(--space-6); }
+
+/* phones: sold-out / low-stock badge centred, product area background really fixed */
+@media (max-width: 640px) {
+  .product-card__badge {
+    top: auto; right: auto; bottom: var(--space-3); left: 50%; transform: translateX(-50%);
+    display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 6px 12px; text-align: center; white-space: nowrap;
+  }
+}
+@media (max-width: 1024px), (hover: none) {
+  .product-grid-wrap {
+    background-image: none !important; background-attachment: scroll !important;
+    position: relative; overflow: clip; -webkit-clip-path: none; clip-path: none;
+  }
+  /* a layer that sticks to the screen while the products scroll over it (works on iOS and Android) */
+  .product-grid-wrap::before {
+    content: ''; display: block; inset: auto; top: 0; left: 0; width: 100%; z-index: 0; pointer-events: none;
+    position: var(--grid-bg-pos, sticky); height: var(--grid-bg-h, 100vh); margin-bottom: var(--grid-bg-mb, -100vh);
+    background-color: var(--grid-bg-color, #0a0a0a); background-image: var(--grid-bg-image, url('/images/brand/pattern-bg.jpg'));
+    background-repeat: no-repeat; background-position: center center; background-size: cover;
+  }
+  .product-grid-wrap > * { position: relative; z-index: 1; }
+}
+@supports (height: 100lvh) {
+  @media (max-width: 1024px), (hover: none) {
+    .product-grid-wrap::before { height: var(--grid-bg-hl, 100lvh); margin-bottom: var(--grid-bg-mbl, -100lvh); }
+  }
+}
+
+/* admin: on a narrow window / phone the left menu becomes a drawer */
+.admin-burger, .admin-overlay { display: none; }
+@media (max-width: 900px) {
+  .admin-shell { display: block; }
+  .admin-burger {
+    display: flex; position: fixed; top: 10px; left: 10px; z-index: 1100; width: 44px; height: 44px; padding: 0;
+    flex-direction: column; justify-content: center; align-items: center; gap: 5px; cursor: pointer;
+    background: #0a0a0a; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .admin-burger span { display: block; width: 20px; height: 2px; background: #fff; border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+  body.admin-nav-open .admin-burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  body.admin-nav-open .admin-burger span:nth-child(2) { opacity: 0; }
+  body.admin-nav-open .admin-burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .admin-sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; width: min(280px, 84vw); height: 100vh; height: 100dvh;
+    padding-top: 68px; transform: translateX(-104%); transition: transform .25s ease;
+  }
+  body.admin-nav-open .admin-sidebar { transform: none; box-shadow: 8px 0 30px rgba(0,0,0,.35); }
+  .admin-overlay { display: block; position: fixed; inset: 0; z-index: 1040; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  body.admin-nav-open .admin-overlay { opacity: 1; pointer-events: auto; }
+  body.admin-nav-open { overflow: hidden; }
+  .admin-main { width: 100%; max-width: none; box-sizing: border-box; padding: 68px 14px 28px; }
+  .admin-card { overflow-x: auto; }
+}
+
+/* checkout: QR is mandatory */
+.payment-hint { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.5; opacity: .75; }
+.pay-split { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,.22); }
+
+/* admin: shipping / tracking code form on the order page */
+.admin-success { padding: 10px 14px; border-radius: 8px; background: #ecfdf3; border: 1px solid #86efac; color: #166534; font-size: 14px; }
+.ship-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 8px; }
+.ship-form__row [hidden] { display: none; }
+.ship-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; font-weight: 500; }
+.ship-check input { width: auto; }

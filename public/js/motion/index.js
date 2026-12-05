@@ -4,7 +4,12 @@
 
   if (window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
+    window.__fawMotionReady = true;
+  } else {
+    document.documentElement.classList.remove('motion-on');
   }
+  window.FAWMotion.isTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  window.FAWMotion.isSmall = !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
 
   window.FAWMotion.refreshOnImagesLoad = function refreshOnImagesLoad(root) {
     if (!window.ScrollTrigger) return;

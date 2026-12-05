@@ -22,7 +22,7 @@
               <td><%= order.phone %></td>
               <td><%= formatVND(order.total) %></td>
               <td><span class="admin-badge admin-badge--<%= order.payment_status %>"><%= order.payment_status %></span></td>
-              <td><%= order.payment_method %></td>
+              <td><%= order.payment_method === 'cod' ? (Number(order.deposit_amount) > 0 ? 'COD · cọc ' + formatVND(order.deposit_amount) : 'COD') : 'QR 100%' %></td>
               <td><span class="admin-badge admin-badge--<%= order.status %>"><%= order.status %></span></td>
               <td><a href="/admin/don-hang/<%= order.id %>">Chi tiết</a></td>
             </tr>

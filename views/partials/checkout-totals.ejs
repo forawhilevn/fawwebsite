@@ -24,3 +24,13 @@
   <span><%= t('cart.total') %></span>
   <span><%= formatVND(pricing.total) %></span>
 </div>
+<% if (typeof method !== 'undefined' && method === 'cod' && pricing.deposit > 0) { %>
+<div class="pay-split">
+  <div class="order-line"><span><%= t('checkout.deposit') %></span><span><strong><%= formatVND(pricing.deposit) %></strong></span></div>
+  <div class="order-line"><span><%= t('checkout.remaining') %></span><span><%= formatVND(pricing.remaining) %></span></div>
+</div>
+<% } else { %>
+<div class="pay-split">
+  <div class="order-line"><span><%= t('checkout.payNow') %></span><span><strong><%= formatVND(pricing.total) %></strong></span></div>
+</div>
+<% } %>

@@ -464,7 +464,8 @@
       var zone = document.querySelector('[data-checkout-zone]');
       var code = document.querySelector('[data-checkout-code]');
       var url = box.getAttribute('data-quote-url') + '?zone=' + encodeURIComponent(zone ? zone.value : '') +
-        '&code=' + encodeURIComponent(code ? code.value : '');
+        '&code=' + encodeURIComponent(code ? code.value : '') +
+        '&method=' + encodeURIComponent((document.querySelector('input[name="paymentMethod"]:checked') || {}).value || 'vietqr');
       fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (d) { if (d && d.ok) box.innerHTML = d.html; })
@@ -473,6 +474,7 @@
     document.addEventListener('change', function (e) {
       if (e.target.closest && e.target.closest('[data-checkout-zone]')) refresh();
     });
+    window.addEventListener('faw:payment-change', refresh);
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('[data-checkout-apply]')) refresh();
     });
@@ -489,7 +491,28 @@
     if (e.target.name === 'paymentMethod') {
       document.querySelectorAll('.payment-option').forEach((el) => el.classList.remove('is-selected'));
       e.target.closest('.payment-option').classList.add('is-selected');
+      window.dispatchEvent(new CustomEvent('faw:payment-change'));
     }
+  });
+
+  // Policy page: switch between return / shipping policy without reloading
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest && e.target.closest('[data-policy-tab]');
+    if (!tab) return;
+    var root = tab.closest('[data-policy-tabs]');
+    if (!root) return;
+    var key = tab.getAttribute('data-policy-tab');
+    root.querySelectorAll('[data-policy-tab]').forEach(function (b) {
+      var on = b === tab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    root.querySelectorAll('[data-policy-panel]').forEach(function (p) {
+      var on = p.getAttribute('data-policy-panel') === key;
+      p.classList.toggle('is-active', on);
+      p.hidden = !on;
+    });
+    try { history.replaceState(null, '', location.pathname + '?tab=' + key); } catch (err) {}
   });
 
   window.FAWApp.rebind = function rebind() {

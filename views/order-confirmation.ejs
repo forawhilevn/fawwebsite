@@ -16,16 +16,22 @@
       <p><%= t('order.code') %>: <strong><%= order.order_code %></strong></p>
 
       <% if (instructions.method === 'vietqr') { %>
-        <p style="margin-top: 24px; font-weight: 600;"><%= t('order.scanToPay') %></p>
+        <p style="margin-top: 24px; font-weight: 600;"><%= instructions.isDeposit ? t('order.depositScan') : t('order.scanToPay') %></p>
         <img class="order-confirmation__qr" src="<%= instructions.qrImageUrl %>" alt="VietQR" />
         <div class="order-confirmation__details">
           <div><span><%= t('order.bankName') %></span><span><%= instructions.bankName %></span></div>
           <div><span><%= t('order.accountName') %></span><span><%= instructions.accountName %></span></div>
           <div><span><%= t('order.accountNumber') %></span><span><%= instructions.accountNumber %></span></div>
           <div><span><%= t('order.transferNote') %></span><span><%= instructions.note %></span></div>
-          <div><span><%= t('cart.total') %></span><span><%= formatVND(order.total) %></span></div>
+          <% if (instructions.isDeposit) { %>
+            <div><span><%= t('cart.total') %></span><span><%= formatVND(order.total) %></span></div>
+            <div><span><strong><%= t('order.depositAmount') %></strong></span><span><strong><%= formatVND(instructions.amount) %></strong></span></div>
+            <div><span><%= t('order.remainingCod') %></span><span><%= formatVND(instructions.remaining) %></span></div>
+          <% } else { %>
+            <div><span><%= t('cart.total') %></span><span><%= formatVND(order.total) %></span></div>
+          <% } %>
         </div>
-        <p class="order-confirmation__verify"><%= t('order.verifyNote') %></p>
+        <p class="order-confirmation__verify"><%= instructions.isDeposit ? t('order.verifyNoteCod') : t('order.verifyNote') %></p>
       <% } else { %>
         <div class="order-confirmation__details">
           <% instructions.lines.forEach(function(line) { %>

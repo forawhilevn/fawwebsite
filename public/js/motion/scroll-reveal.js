@@ -2,13 +2,6 @@ window.FAWMotion = window.FAWMotion || {};
 
 window.FAWMotion.initScrollReveal = function initScrollReveal(root) {
   if (!window.gsap || !window.ScrollTrigger) return;
-  // While the homepage intro plays, hold the reveal until the video starts
-  // uncovering the page, so the animation is seen instead of finishing under it.
-  const rootEl = document.documentElement;
-  if (rootEl.classList.contains('intro-running') && !rootEl.classList.contains('intro-revealed')) {
-    document.addEventListener('faw:intro-reveal', () => initScrollReveal(root), { once: true });
-    return;
-  }
   const scope = root || document;
   const els = scope.querySelectorAll('[data-reveal]');
   if (!els.length) return;

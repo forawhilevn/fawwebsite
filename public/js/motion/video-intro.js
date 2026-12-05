@@ -165,7 +165,7 @@ window.FAWMotion.initVideoIntro = function initVideoIntro() {
   // Never leave visitors stuck behind a video that does not start.
   setTimeout(function () {
     if (!intro.classList.contains('is-playing') && !needsTap) finish();
-  }, 9000);
+  }, 3500);
 
   tryPlay();
 

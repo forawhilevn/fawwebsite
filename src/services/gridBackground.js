@@ -33,6 +33,12 @@ function buildCss(s) {
     '--grid-bg-image:' + (bg.image ? "url('" + bg.image + "')" : 'none') + ';' +
     '--grid-bg-attach:' + (bg.fixed ? 'fixed' : 'scroll') + ';' +
     '--grid-bg-layer:' + (bg.fixed ? 'fixed' : 'absolute') + ';' +
+    // phones / tablets: a sticky layer (fixed background) or one that scrolls with the products
+    '--grid-bg-pos:' + (bg.fixed ? 'sticky' : 'absolute') + ';' +
+    '--grid-bg-h:' + (bg.fixed ? '100vh' : '100%') + ';' +
+    '--grid-bg-mb:' + (bg.fixed ? '-100vh' : '0') + ';' +
+    '--grid-bg-hl:' + (bg.fixed ? '100lvh' : '100%') + ';' +
+    '--grid-bg-mbl:' + (bg.fixed ? '-100lvh' : '0') + ';' +
     '}';
 }
 

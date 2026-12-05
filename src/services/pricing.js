@@ -3,6 +3,7 @@ const promotions = require('./promotions');
 const discountService = require('./discount');
 
 const ZONES = ['hcm', 'other'];
+const DEPOSIT_PERCENT = 50;
 
 function fee(s, zone) {
   const n = Number(zone === 'hcm' ? s.ship_fee_hcm : s.ship_fee_other);
@@ -104,7 +105,10 @@ async function computePricing({ cart, zone, codeInput, locale }) {
   });
   if (nextPromo) nextPromo = { need: nextPromo.need, min: nextPromo.min, text: nextPromo.text };
 
-  const total = Math.max(0, cart.subtotal - discountAmount) + (shippingFee || 0);
+  const goods = Math.max(0, cart.subtotal - discountAmount);
+  const total = goods + (shippingFee || 0);
+  // COD orders: deposit = 50% of the goods (after discount, shipping not included), paid by QR up front
+  const deposit = goods > 0 ? Math.round((goods * DEPOSIT_PERCENT) / 100) : 0;
   const notes = [];
   if (best) notes.push(best.label + ' (-' + best.amount + ')');
   if (freeship) notes.push(promotions.localName(freeship, locale));
@@ -120,6 +124,9 @@ async function computePricing({ cart, zone, codeInput, locale }) {
     baseFee,
     shippingFee,
     total,
+    deposit,
+    remaining: Math.max(0, total - deposit),
+    depositPercent: DEPOSIT_PERCENT,
     progress,
     nextPromo,
     codeInvalid: !!code && !codeMatched,
@@ -127,4 +134,4 @@ async function computePricing({ cart, zone, codeInput, locale }) {
   };
 }
 
-module.exports = { computePricing, ZONES };
+module.exports = { computePricing, ZONES, DEPOSIT_PERCENT };

@@ -4,6 +4,7 @@
   function navActive(base) { return navPath === base || navPath.indexOf(base + '/') === 0; }
   var shopActive = navActive('/shop') || navActive('/product');
   var galleryActive = navActive('/lifestyle') || navActive('/archive');
+  var contactActive = navActive('/about') || navActive('/policy') || navActive('/shipping-policy') || navActive('/return-policy');
   var lifeLabel = (typeof lifeTitle !== 'undefined' && lifeTitle) ? lifeTitle : 'Lifestyle';
 %>
 <% if (typeof siteClosedPreview !== 'undefined' && siteClosedPreview) { %>
@@ -38,7 +39,16 @@
         </div>
       </div>
       <a href="<%= pfx %>/stores" class="<%= navActive('/stores') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
-      <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
+      <div class="nav-dd<%= contactActive ? ' is-current' : '' %>" data-nav-dd>
+        <button type="button" class="nav-dd__btn<%= contactActive ? ' is-active' : '' %>" data-nav-dd-btn aria-expanded="false" aria-haspopup="true">
+          <%= t('nav.contact') %>
+          <svg class="nav-dd__chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="nav-dd__menu" data-nav-dd-menu>
+          <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
+          <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
+        </div>
+      </div>
     </nav>
 
     <div class="site-header__actions">
@@ -66,7 +76,16 @@
       </div>
     </div>
     <a href="<%= pfx %>/stores" class="<%= navActive('/stores') ? 'is-active' : '' %>"><%= t('nav.stores') %></a>
-    <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
+    <div class="mnav-dd<%= contactActive ? ' is-open is-current' : '' %>" data-mnav-dd>
+      <button type="button" class="mnav-dd__btn<%= contactActive ? ' is-active' : '' %>" data-mnav-dd-btn aria-expanded="<%= contactActive ? 'true' : 'false' %>">
+        <%= t('nav.contact') %>
+        <svg class="nav-dd__chev" width="12" height="12" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="mnav-dd__list">
+        <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
+        <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
+      </div>
+    </div>
   </nav>
 
   <div class="mini-cart" data-mini-cart data-mini-url="<%= pfx %>/cart/mini" data-remove-url="<%= pfx %>/cart/remove" aria-hidden="true"></div>
