@@ -168,7 +168,9 @@ const COPY = {
     custTitle: 'Cảm ơn bạn đã đặt hàng!',
     custIntro: 'FOR A WHILE đã nhận được đơn của bạn. Chúng mình sẽ liên hệ xác nhận và giao hàng sớm nhất.',
     viewOrder: 'Xem đơn hàng',
-    adminTitle: 'Có đơn hàng mới'
+    trackIntro: 'Để theo dõi đơn hàng, hãy vào link bên dưới và dán mã đơn hàng ở trên vào ô tra cứu.', track: 'Theo dõi đơn hàng',
+    adminTitle: 'Có đơn hàng mới',
+    summary: 'Tổng hợp đơn hàng', payInfo: 'Thanh toán', payStatus: 'Trạng thái', paidNo: 'Chưa ghi nhận thanh toán', paidDep: 'Đã nhận tiền cọc', paidFull: 'Đã thanh toán đủ', payNow: 'Đã thanh toán', toPay: 'Cần thanh toán'
   },
   en: {
     payCod: 'COD — 10% deposit by QR', payQr: 'QR bank transfer (100%)', deposit: 'Deposit (10% of goods)', remaining: 'Remaining on delivery',
@@ -178,14 +180,59 @@ const COPY = {
     custTitle: 'Thank you for your order!',
     custIntro: 'FOR A WHILE has received your order. We will contact you to confirm and ship it as soon as possible.',
     viewOrder: 'View your order',
-    adminTitle: 'New order'
+    trackIntro: 'To follow your order, open the link below and paste the order code above into the lookup box.', track: 'Track your order',
+    adminTitle: 'New order',
+    summary: 'Order summary', payInfo: 'Payment', payStatus: 'Status', paidNo: 'No payment recorded yet', paidDep: 'Deposit received', paidFull: 'Paid in full', payNow: 'Paid', toPay: 'To pay'
   }
 };
+
+// Summary block shown at the bottom of every customer e-mail: products + totals + payment.
+function summaryBlock(order, items, c) {
+  const pay = order.payment_method === 'vietqr' ? c.payQr : c.payCod;
+  const dep = Number(order.deposit_amount) || 0;
+  const isCodDep = order.payment_method === 'cod' && dep > 0;
+  const paid = order.payment_status === 'paid';
+  const paidAmount = paid ? (isCodDep ? dep : Number(order.total) || 0) : 0;
+  const due = Math.max(0, (Number(order.total) || 0) - paidAmount);
+  const status = !paid ? c.paidNo : (isCodDep ? c.paidDep : c.paidFull);
+  const dueLabel = paid && due > 0 ? c.remaining : c.toPay;
+  const lines = items.map((i) =>
+    '<tr><td style="padding:8px 0;border-bottom:1px solid #eee;">' + esc(i.product_name) + (i.variant_label ? '<br><span style="color:#777;font-size:12px;">' + esc(i.variant_label) + '</span>' : '') +
+    '</td><td style="padding:8px 8px;border-bottom:1px solid #eee;text-align:center;">' + esc(i.quantity) +
+    '</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;">' + esc(formatVND(i.price * i.quantity)) + '</td></tr>'
+  ).join('');
+  const tot = (a, b, bold) => '<tr><td colspan="2" style="padding:4px 8px 4px 0;text-align:right;' + (bold ? 'font-weight:700;' : 'color:#555;') + '">' + esc(a) + '</td><td style="padding:4px 0;text-align:right;white-space:nowrap;' + (bold ? 'font-weight:700;' : '') + '">' + esc(b) + '</td></tr>';
+  const prow = (a, b, bold) => '<tr><td style="padding:4px 12px 4px 0;' + (bold ? 'font-weight:700;' : 'color:#777;') + '">' + esc(a) + '</td><td style="padding:4px 0;text-align:right;' + (bold ? 'font-weight:700;' : '') + '">' + esc(b) + '</td></tr>';
+  const html =
+    '<div style="margin-top:24px;padding-top:16px;border-top:1px solid #ddd;">' +
+    '<h3 style="font-size:15px;margin:0 0 10px;">' + esc(c.summary) + '</h3>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px;"><tr><th style="text-align:left;padding:6px 0;border-bottom:2px solid #111;">' + esc(c.item) + '</th><th style="padding:6px 8px;border-bottom:2px solid #111;">' + esc(c.qty) + '</th><th style="text-align:right;padding:6px 0;border-bottom:2px solid #111;">' + esc(c.price) + '</th></tr>' +
+      lines +
+      tot(c.subtotal, formatVND(order.subtotal)) +
+      tot(c.ship, formatVND(order.shipping_fee || 0)) +
+      (order.discount_amount ? tot(c.discount, '-' + formatVND(order.discount_amount)) : '') +
+      tot(c.total, formatVND(order.total), true) +
+    '</table>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;">' +
+      prow(c.payInfo, pay) + prow(c.payStatus, status) +
+      (paid ? prow(c.payNow, formatVND(paidAmount)) : '') +
+      (!paid && isCodDep ? prow(c.deposit, formatVND(dep), true) + prow(c.remaining, formatVND(Math.max(0, order.total - dep)))
+        : prow(dueLabel, formatVND(due), true)) +
+    '</table></div>';
+  const text = ['', '== ' + c.summary + ' ==',
+    items.map((i) => '- ' + i.product_name + (i.variant_label ? ' (' + i.variant_label + ')' : '') + ' x' + i.quantity + ' = ' + formatVND(i.price * i.quantity)).join('\n'),
+    c.subtotal + ': ' + formatVND(order.subtotal), c.ship + ': ' + formatVND(order.shipping_fee || 0),
+    order.discount_amount ? c.discount + ': -' + formatVND(order.discount_amount) : '',
+    c.total + ': ' + formatVND(order.total),
+    c.payInfo + ': ' + pay + ' — ' + status,
+    !paid && isCodDep ? c.deposit + ': ' + formatVND(dep) + ' | ' + c.remaining + ': ' + formatVND(Math.max(0, order.total - dep)) : dueLabel + ': ' + formatVND(due)].filter((x) => x !== '').join('\n');
+  return { html, text };
+}
 
 function build(order, items, lang, kind) {
   const c = COPY[lang] || COPY.vi;
   const base = String(process.env.SITE_URL || 'https://forawhile.world').replace(/\/+$/, '');
-  const link = base + (order.locale === 'en' ? '/en' : '') + '/order/' + order.order_code;
+  const trackLink = base + (order.locale === 'en' ? '/en' : '') + '/track?code=' + encodeURIComponent(order.order_code);
   const pay = order.payment_method === 'vietqr' ? c.payQr : c.payCod;
   const row = (a, b) => '<tr><td style="padding:4px 12px 4px 0;color:#777;vertical-align:top;">' + esc(a) + '</td><td style="padding:4px 0;">' + b + '</td></tr>';
   const lines = items.map((i) =>
@@ -194,6 +241,7 @@ function build(order, items, lang, kind) {
     '</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;">' + esc(formatVND(i.price * i.quantity)) + '</td></tr>'
   ).join('');
   const tot = (a, b, bold) => '<tr><td colspan="2" style="padding:4px 8px 4px 0;text-align:right;' + (bold ? 'font-weight:700;' : 'color:#555;') + '">' + esc(a) + '</td><td style="padding:4px 0;text-align:right;white-space:nowrap;' + (bold ? 'font-weight:700;' : '') + '">' + esc(b) + '</td></tr>';
+  const sum = summaryBlock(order, items, c);
   const html =
     '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
     '<h1 style="font-size:20px;margin:0 0 4px;color:#eb252a;">FOR A WHILE</h1>' +
@@ -203,25 +251,17 @@ function build(order, items, lang, kind) {
       row(c.name, esc(order.customer_name)) + row(c.phone, esc(order.phone)) + (order.email ? row(c.email, esc(order.email)) : '') +
       row(c.address, esc(order.address)) + (order.note ? row(c.note, esc(order.note)) : '') + row(c.payment, esc(pay)) +
     '</table>' +
-    '<table style="width:100%;border-collapse:collapse;font-size:14px;"><tr><th style="text-align:left;padding:6px 0;border-bottom:2px solid #111;">' + esc(c.item) + '</th><th style="padding:6px 8px;border-bottom:2px solid #111;">' + esc(c.qty) + '</th><th style="text-align:right;padding:6px 0;border-bottom:2px solid #111;">' + esc(c.price) + '</th></tr>' +
-      lines +
-      tot(c.subtotal, formatVND(order.subtotal)) +
-      tot(c.ship, formatVND(order.shipping_fee || 0)) +
-      (order.discount_amount ? tot(c.discount, '-' + formatVND(order.discount_amount)) : '') +
-      tot(c.total, formatVND(order.total), true) +
-      (order.payment_method === 'cod' && Number(order.deposit_amount) > 0
-        ? tot(c.deposit, formatVND(order.deposit_amount)) + tot(c.remaining, formatVND(Math.max(0, order.total - order.deposit_amount)))
-        : '') +
-    '</table>' +
-    '<p style="margin:20px 0 0;"><a href="' + esc(link) + '" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.viewOrder) + '</a></p>' +
+    (kind === 'customer'
+      ? '<p style="margin:20px 0 8px;line-height:1.5;color:#555;font-size:13px;">' + esc(c.trackIntro) + '</p>'
+      : '') +
+    '<p style="margin:' + (kind === 'customer' ? '0' : '20px 0 0') + ';"><a href="' + esc(trackLink) + '" style="display:inline-block;padding:10px 18px;background:#eb252a;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(kind === 'customer' ? c.track : c.viewOrder) + '</a></p>' +
+    sum.html +
     '</div>';
   const text = [
     kind === 'admin' ? c.adminTitle + ' ' + order.order_code : c.custTitle + ' ' + order.order_code,
     c.name + ': ' + order.customer_name, c.phone + ': ' + order.phone, c.address + ': ' + order.address, c.payment + ': ' + pay, '',
-    items.map((i) => '- ' + i.product_name + (i.variant_label ? ' (' + i.variant_label + ')' : '') + ' x' + i.quantity + ' = ' + formatVND(i.price * i.quantity)).join('\n'),
-    '', c.total + ': ' + formatVND(order.total),
-    order.payment_method === 'cod' && Number(order.deposit_amount) > 0 ? c.deposit + ': ' + formatVND(order.deposit_amount) + ' | ' + c.remaining + ': ' + formatVND(Math.max(0, order.total - order.deposit_amount)) : '',
-    link
+    kind === 'customer' ? c.trackIntro : '', trackLink,
+    sum.text
   ].join('\n');
   return { html, text, subject: kind === 'admin' ? '[FAW] ' + c.adminTitle + ' ' + order.order_code + ' — ' + formatVND(order.total) : c.custSubject(order.order_code) };
 }
@@ -256,15 +296,34 @@ const SHIP_COPY = {
     subject: (c) => 'FAW — Đơn hàng ' + c + ' đã được giao cho đơn vị vận chuyển',
     title: 'Đơn hàng của bạn đang trên đường giao!',
     intro: 'FOR A WHILE đã bàn giao đơn hàng cho đơn vị vận chuyển. Bạn có thể dùng mã vận đơn bên dưới để theo dõi.',
-    brandCode: 'Mã đơn hàng FAW', carrier: 'Đơn vị vận chuyển', tracking: 'Mã vận đơn', track: 'Theo dõi đơn hàng', view: 'Xem đơn hàng',
+    brandCode: 'Mã đơn hàng FAW', carrier: 'Đơn vị vận chuyển', tracking: 'Mã vận đơn', track: 'Tra cứu vận đơn', view: 'Theo dõi đơn hàng',
     cod: 'Số tiền thu khi nhận hàng', item: 'Sản phẩm'
   },
   en: {
     subject: (c) => 'FAW — Order ' + c + ' has been handed to the carrier',
     title: 'Your order is on its way!',
     intro: 'FOR A WHILE has handed your order to the carrier. Use the tracking code below to follow it.',
-    brandCode: 'FAW order code', carrier: 'Carrier', tracking: 'Tracking code', track: 'Track your order', view: 'View your order',
+    brandCode: 'FAW order code', carrier: 'Carrier', tracking: 'Tracking code', track: 'Track parcel', view: 'Track your order',
     cod: 'Amount to pay on delivery', item: 'Item'
+  }
+};
+
+const PAY_COPY = {
+  vi: {
+    title: 'Xác nhận thanh toán',
+    full: (a) => 'FAW xác nhận đã nhận được 100% thanh toán cho đơn hàng (' + a + ').',
+    deposit: (p, a, r) => 'FAW xác nhận đã nhận được khoản thanh toán cọc' + (p ? ' ' + p + '%' : '') + ' (' + a + '). Chi phí còn lại (' + r + ') sẽ được thanh toán khi nhận hàng.',
+    codOnly: (a) => 'Bạn thanh toán ' + a + ' khi nhận hàng.',
+    unpaid: 'FAW chưa ghi nhận khoản thanh toán nào cho đơn hàng này. Nếu bạn đã chuyển khoản, vui lòng gửi khiếu nại kèm hình biên lai.',
+    complaint: 'Nếu có khiếu nại, vui lòng truy cập link:'
+  },
+  en: {
+    title: 'Payment confirmation',
+    full: (a) => 'FAW confirms we have received your full payment (' + a + ').',
+    deposit: (p, a, r) => 'FAW confirms we have received your deposit' + (p ? ' (' + p + '%)' : '') + ' of ' + a + '. The remaining amount (' + r + ') is paid on delivery.',
+    codOnly: (a) => 'You pay ' + a + ' on delivery.',
+    unpaid: 'FAW has not recorded any payment for this order yet. If you already transferred the money, please send a complaint with a photo of the receipt.',
+    complaint: 'If you have any complaint, please visit:'
   }
 };
 
@@ -282,10 +341,24 @@ async function sendShippingUpdate(orderId) {
     const lang = order.locale === 'en' ? 'en' : 'vi';
     const c = SHIP_COPY[lang];
     const base = String(process.env.SITE_URL || 'https://forawhile.world').replace(/\/+$/, '');
-    const link = base + (order.locale === 'en' ? '/en' : '') + '/order/' + order.order_code;
+    const link = base + (order.locale === 'en' ? '/en' : '') + '/track?code=' + encodeURIComponent(order.order_code);
     const codDue = order.payment_method === 'cod' && Number(order.deposit_amount) > 0 ? Math.max(0, order.total - order.deposit_amount) : 0;
     const row = (a, b) => '<tr><td style="padding:6px 14px 6px 0;color:#777;vertical-align:top;">' + esc(a) + '</td><td style="padding:6px 0;font-weight:600;">' + b + '</td></tr>';
     const trackUrl = /^https?:\/\//i.test(order.tracking_url || '') ? order.tracking_url : '';
+    const pc = PAY_COPY[lang];
+    const goods = Math.max(0, Number(order.subtotal || 0) - Number(order.discount_amount || 0));
+    const dep = Number(order.deposit_amount) || 0;
+    const isCodDep = order.payment_method === 'cod' && dep > 0;
+    let payMsg;
+    if (order.payment_status === 'paid') {
+      payMsg = isCodDep ? pc.deposit(goods > 0 ? Math.round(dep / goods * 100) : 0, formatVND(dep), formatVND(Math.max(0, order.total - dep))) : pc.full(formatVND(order.total));
+    } else if (order.payment_method === 'cod' && !isCodDep) {
+      payMsg = pc.codOnly(formatVND(order.total));
+    } else {
+      payMsg = pc.unpaid;
+    }
+    const complaintLink = base + (order.locale === 'en' ? '/en' : '') + '/complaint?code=' + encodeURIComponent(order.order_code);
+    const sumShip = summaryBlock(order, items, COPY[lang]);
     const html =
       '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
       '<h1 style="font-size:20px;margin:0 0 4px;color:#eb252a;">FOR A WHILE</h1>' +
@@ -295,15 +368,15 @@ async function sendShippingUpdate(orderId) {
         row(c.brandCode, esc(order.order_code)) + row(c.carrier, esc(order.carrier || '')) + row(c.tracking, esc(order.tracking_code)) +
         (codDue ? row(c.cod, esc(formatVND(codDue))) : '') +
       '</table>' +
-      '<p style="margin:0 0 6px;color:#777;font-size:13px;">' + esc(c.item) + ':</p>' +
-      '<ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.6;">' +
-        items.map((i) => '<li>' + esc(i.product_name) + (i.variant_label ? ' (' + esc(i.variant_label) + ')' : '') + ' × ' + esc(i.quantity) + '</li>').join('') + '</ul>' +
+      '<div style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f4f4f5;font-size:14px;line-height:1.5;"><b>' + esc(pc.title) + '</b><br>' + esc(payMsg) + '</div>' +
       '<p style="margin:0;">' +
         (trackUrl ? '<a href="' + esc(trackUrl) + '" style="display:inline-block;margin-right:8px;padding:10px 18px;background:#eb252a;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.track) + '</a>' : '') +
         '<a href="' + esc(link) + '" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;text-decoration:none;border-radius:999px;font-size:13px;">' + esc(c.view) + '</a></p>' +
+      '<p style="margin:18px 0 0;font-size:13px;color:#555;line-height:1.5;">' + esc(pc.complaint) + ' <a href="' + esc(complaintLink) + '" style="color:#eb252a;">' + esc(complaintLink) + '</a></p>' +
+      sumShip.html +
       '</div>';
-    const text = [c.title, '', c.intro, '', c.brandCode + ': ' + order.order_code, c.carrier + ': ' + (order.carrier || ''), c.tracking + ': ' + order.tracking_code,
-      codDue ? c.cod + ': ' + formatVND(codDue) : '', trackUrl ? c.track + ': ' + trackUrl : '', link].filter((x) => x !== '').join('\n');
+    const text = [c.title, '', c.intro, '', pc.title + ': ' + payMsg, '', c.brandCode + ': ' + order.order_code, c.carrier + ': ' + (order.carrier || ''), c.tracking + ': ' + order.tracking_code,
+      codDue ? c.cod + ': ' + formatVND(codDue) : '', trackUrl ? c.track + ': ' + trackUrl : '', c.view + ': ' + link, '', pc.complaint + ' ' + complaintLink, sumShip.text].filter((x) => x !== '').join('\n');
     await t.sendMail({ from: '"FOR A WHILE" <' + mailUser() + '>', to: order.email, subject: c.subject(order.order_code), html, text, replyTo: process.env.MAIL_TO || mailUser() });
     return { ok: true };
   } catch (err) {
@@ -333,10 +406,10 @@ async function sendComplaint(complaintId) {
       '<h2 style="font-size:18px;margin:0 0 12px;">Khiếu nại mới — ' + esc(c.order_code) + '</h2>' +
       '<p style="margin:0 0 6px;"><b>Khách:</b> ' + esc(c.customer_name) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Liên hệ:</b> ' + esc(c.contact) + '</p>' +
-      '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(RLBL[c.reason] || c.reason) + '</p>' +
+      '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(c.reason_label || RLBL[c.reason] || c.reason) + '</p>' +
       '<p style="margin:0 0 6px;"><b>Ảnh đính kèm:</b> ' + (c.images ? JSON.parse(c.images).length : 0) + '</p>' +
       (c.phone ? '<p style="margin:0 0 6px;"><b>SĐT:</b> ' + esc(c.phone) + '</p>' : '') +
-      (c.resolution ? '<p style="margin:0 0 6px;"><b>Mong muốn:</b> ' + esc(SLBL[c.resolution] || c.resolution) + '</p>' : '') +
+      (c.resolution ? '<p style="margin:0 0 6px;"><b>Mong muốn:</b> ' + esc(c.resolution_label || SLBL[c.resolution] || c.resolution) + '</p>' : '') +
       (c.items_text ? '<p style="margin:0 0 6px;white-space:pre-wrap;"><b>Sản phẩm liên quan:</b><br>' + esc(c.items_text) + '</p>' : '') +
       (c.pay_info ? '<p style="margin:0 0 6px;white-space:pre-wrap;"><b>Thông tin chuyển khoản:</b><br>' + esc(c.pay_info) + '</p>' : '') +
       '<p style="margin:12px 0;white-space:pre-wrap;line-height:1.5;">' + esc(c.message) + '</p>' +

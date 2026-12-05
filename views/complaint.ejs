@@ -11,7 +11,7 @@
 <main>
   <div class="page-shell page-shell--light">
     <div class="container track">
-      <% var pfx = locale === 'en' ? '/en' : ''; var backUrl = pfx + '/track?code=' + encodeURIComponent(order.order_code); %>
+      <% var pfx = locale === 'en' ? '/en' : ''; var codeVal = (order && order.order_code) || code || ''; var backUrl = pfx + '/track' + (codeVal && order ? '?code=' + encodeURIComponent(codeVal) : ''); %>
       <% var _w = String(t('complaint.title')).trim().split(/\s+/); var _h = Math.ceil(_w.length / 2); %>
       <h1 class="page-title"><span class="oc-line"><%= _w.slice(0, _h).join(' ') %></span><% if (_w.length > _h) { %> <span class="oc-line"><%= _w.slice(_h).join(' ') %></span><% } %></h1>
 
@@ -19,7 +19,7 @@
         <section class="track-card track-sent-card" role="status">
           <h2 class="track-card__title"><%= t('complaint.sent.title') %></h2>
           <p><%= t('track.complaint.sent') %></p>
-          <% if (ref) { %><p class="track-card__muted"><%= t('complaint.sent.ref') %>: <strong>KN<%= String(ref).padStart(4, '0') %></strong> · <%= order.order_code %></p><% } %>
+          <% if (ref) { %><p class="track-card__muted"><%= t('complaint.sent.ref') %>: <strong>KN<%= String(ref).padStart(4, '0') %></strong><% if (codeVal) { %> · <%= codeVal %><% } %></p><% } %>
           <p class="track-card__muted"><%= t('complaint.sent.mail') %></p>
           <div class="track-actions">
             <a class="btn btn-primary" href="<%= backUrl %>"><%= t('complaint.sent.back') %></a>
@@ -29,6 +29,7 @@
       <% } else { %>
         <p class="track__intro"><%= t('complaint.intro') %></p>
 
+        <% if (order) { %>
         <section class="track-card">
           <div class="track-card__head">
             <div>
@@ -39,6 +40,7 @@
             <span class="track-badge track-badge--<%= order.status %>"><%= t('track.status.' + order.status) %></span>
           </div>
         </section>
+        <% } %>
 
         <% if (errors.length) { %>
           <div class="form-error-box" role="alert" style="margin-top:18px;">
@@ -47,12 +49,16 @@
           </div>
         <% } %>
 
-        <form action="<%= pfx %>/track/complaint" method="post" enctype="multipart/form-data" class="track__complaint">
-          <input type="hidden" name="code" value="<%= order.order_code %>" />
+        <form action="<%= pfx %>/complaint" method="post" enctype="multipart/form-data" class="track__complaint">
           <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="track__hp" />
 
           <section class="track-card">
             <h2 class="track-card__title"><%= t('complaint.sec.contact') %></h2>
+            <div class="form-field">
+              <label><%= t('complaint.code') %></label>
+              <input type="text" name="code" value="<%= form.code || codeVal %>" maxlength="40" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="<%= t('track.codePlaceholder') %>" />
+              <p class="field-hint"><%= t('complaint.codeHint') %></p>
+            </div>
             <div class="form-field">
               <label><%= t('track.complaint.name') %></label>
               <input type="text" name="customerName" value="<%= form.customerName || '' %>" maxlength="120" required autocomplete="name" />
@@ -74,26 +80,31 @@
               <label><%= t('track.complaint.reason') %></label>
               <select name="reason" required>
                 <option value="" disabled <%= form.reason ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
-                <% reasons.forEach(function (r) { %><option value="<%= r %>" <%= form.reason === r ? 'selected' : '' %>><%= t('track.reason.' + r) %></option><% }); %>
+                <% reasons.forEach(function (r) { %><option value="<%= r.id %>" <%= String(form.reason) === String(r.id) ? 'selected' : '' %>><%= lbl(r) %></option><% }); %>
               </select>
             </div>
             <div class="form-field">
               <label><%= t('complaint.items') %></label>
-              <div class="complaint-items">
-                <% items.forEach(function (it) { var on = (form.itemIds || []).indexOf(String(it.id)) !== -1; %>
-                  <label class="complaint-item">
-                    <input type="checkbox" name="itemIds" value="<%= it.id %>" <%= on ? 'checked' : '' %> />
-                    <span><%= it.product_name %><% if (it.variant_label) { %> <em>(<%= it.variant_label %>)</em><% } %> × <%= it.quantity %></span>
-                  </label>
-                <% }); %>
-              </div>
-              <p class="field-hint"><%= t('complaint.itemsHint') %></p>
+              <% if (order && items.length) { %>
+                <div class="complaint-items">
+                  <% items.forEach(function (it) { var on = (form.itemIds || []).indexOf(String(it.id)) !== -1; %>
+                    <label class="complaint-item">
+                      <input type="checkbox" name="itemIds" value="<%= it.id %>" <%= on ? 'checked' : '' %> />
+                      <span><%= it.product_name %><% if (it.variant_label) { %> <em>(<%= it.variant_label %>)</em><% } %> × <%= it.quantity %></span>
+                    </label>
+                  <% }); %>
+                </div>
+                <p class="field-hint"><%= t('complaint.itemsHint') %></p>
+              <% } else { %>
+                <input type="text" name="itemsFree" value="<%= form.itemsFree || '' %>" maxlength="300" />
+                <p class="field-hint"><%= t('complaint.itemsHint') %></p>
+              <% } %>
             </div>
             <div class="form-field">
               <label><%= t('complaint.resolution') %></label>
               <select name="resolution" required>
                 <option value="" disabled <%= form.resolution ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
-                <% resolutions.forEach(function (r) { %><option value="<%= r %>" <%= form.resolution === r ? 'selected' : '' %>><%= t('complaint.res.' + r) %></option><% }); %>
+                <% resolutions.forEach(function (r) { %><option value="<%= r.id %>" <%= String(form.resolution) === String(r.id) ? 'selected' : '' %>><%= lbl(r) %></option><% }); %>
               </select>
             </div>
           </section>

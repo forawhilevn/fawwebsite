@@ -3,11 +3,10 @@ const path = require('path');
 const multer = require('multer');
 const mailer = require('../services/mailer');
 const priv = require('../utils/privateStorage');
+const options = require('../services/complaintOptions');
 const { ensureOrderShippingSchema, ensureOrderDepositSchema, ensureComplaintSchema } = require('../services/orderSchema');
 
 const STEPS = ['pending', 'confirmed', 'shipping', 'completed'];
-const REASONS = ['paidNotConfirmed', 'notReceived', 'late', 'damaged', 'wrongItem', 'size', 'payment', 'other'];
-const RESOLUTIONS = ['confirmPayment', 'resend', 'exchange', 'advice'];
 
 // Tiny in-memory throttle (per IP) so order codes cannot be guessed in bulk and the form cannot be spammed.
 const hits = new Map();
@@ -110,30 +109,34 @@ async function showTrack(req, res, next) {
   }
 }
 
-function complaintView(res, found, extra) {
+async function complaintView(res, found, extra) {
   const t = res.locals.t;
+  const locale = res.locals.locale;
+  const reasons = await options.list('reason');
+  const resolutions = await options.list('resolution');
+  const order = found ? found.order : null;
   return Object.assign({
     title: `${t('complaint.title')} — FOR A WHILE`,
     bodyClass: 'page-track page-complaint',
-    code: found.order.order_code,
-    order: found.order, items: found.items,
-    placedAt: fmtDate(found.order.created_at, res.locals.locale),
-    reasons: REASONS, resolutions: RESOLUTIONS,
+    code: order ? order.order_code : '',
+    order, items: found ? found.items : [],
+    placedAt: order ? fmtDate(order.created_at, locale) : '',
+    reasons, resolutions,
+    lbl: (row) => options.labelOf(row, locale),
     errors: [], form: {}, sent: false, ref: ''
   }, extra || {});
 }
 
+// standalone complaint page (menu: Liên hệ > Khiếu nại); ?code= pre-fills the order code
 async function showComplaint(req, res, next) {
   try {
-    const prefix = res.locals.locale === 'en' ? '/en' : '';
-    const code = cleanCode(req.query.code);
-    if (!validCode(code)) return res.redirect(`${prefix}/track`);
-    if (limited(req, 'lookup', 30, 10 * 60 * 1000)) return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`);
-    const found = await loadOrderView(code);
-    if (!found) return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`);
+    const raw = cleanCode(req.query.code);
+    let found = null;
+    if (raw && validCode(raw) && !limited(req, 'lookup', 30, 10 * 60 * 1000)) found = await loadOrderView(raw);
     const errors = req.query.err === 'many' ? [res.locals.t('track.tooMany')] : [];
     const ref = /^\d{1,9}$/.test(String(req.query.ref || '')) ? String(req.query.ref) : '';
-    res.render('complaint', complaintView(res, found, { sent: req.query.sent === '1', ref, errors }));
+    const sent = req.query.sent === '1';
+    res.render('complaint', await complaintView(res, found, { sent, ref, errors, code: raw, form: { code: raw } }));
   } catch (err) {
     next(err);
   }
@@ -143,28 +146,26 @@ async function submitComplaint(req, res, next) {
   try {
     const t = res.locals.t;
     const prefix = res.locals.locale === 'en' ? '/en' : '';
-    const code = cleanCode(req.body.code);
-    const base = `${prefix}/track/complaint?code=${encodeURIComponent(code)}`;
+    const b = req.body;
+    const code = cleanCode(b.code);
+    const base = `${prefix}/complaint?code=${encodeURIComponent(code)}`;
     const files = savedNames(req);
-    if (String(req.body.website || '').trim()) { priv.remove(files); return res.redirect(base + '&sent=1'); } // honeypot
+    if (String(b.website || '').trim()) { priv.remove(files); return res.redirect(base + '&sent=1'); } // honeypot
     if (limited(req, 'complaint', 5, 60 * 60 * 1000)) { priv.remove(files); return res.redirect(base + '&err=many'); }
-    if (!validCode(code)) { priv.remove(files); return res.redirect(`${prefix}/track`); }
 
     await ensureComplaintSchema();
-    const found = await loadOrderView(code);
-    if (!found) { priv.remove(files); return res.redirect(`${prefix}/track?code=${encodeURIComponent(code)}`); }
-    const order = found.order;
+    const found = validCode(code) ? await loadOrderView(code) : null;
 
-    const b = req.body;
     const name = String(b.customerName || '').trim().slice(0, 120);
     const email = String(b.email || '').trim().slice(0, 160);
     const phone = String(b.phone || '').trim().slice(0, 40);
-    const reason = REASONS.includes(b.reason) ? b.reason : '';
-    const resolution = RESOLUTIONS.includes(b.resolution) ? b.resolution : '';
+    const reasonRow = await options.findActive('reason', b.reason);
+    const resolutionRow = await options.findActive('resolution', b.resolution);
     const message = String(b.message || '').trim().slice(0, 3000);
     const picked = [].concat(b.itemIds || []).map((x) => String(x));
-    const itemsText = found.items.filter((it) => picked.includes(String(it.id)))
-      .map((it) => it.product_name + (it.variant_label ? ' (' + it.variant_label + ')' : '') + ' x' + it.quantity).join('\n');
+    const itemsText = found ? found.items.filter((it) => picked.includes(String(it.id)))
+      .map((it) => it.product_name + (it.variant_label ? ' (' + it.variant_label + ')' : '') + ' x' + it.quantity).join('\n') : '';
+    const itemsFinal = itemsText || String(b.itemsFree || '').trim().slice(0, 300);
     const payLines = [
       ['Số tiền đã chuyển', String(b.payAmount || '').trim().slice(0, 40)],
       ['Thời gian chuyển', String(b.payTime || '').trim().slice(0, 60)],
@@ -173,23 +174,26 @@ async function submitComplaint(req, res, next) {
     ].filter((p) => p[1]).map((p) => p[0] + ': ' + p[1]);
 
     const errors = [];
+    if (!found) errors.push(t('complaint.err.code'));
     if (!name) errors.push(t('complaint.err.name'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push(t('complaint.err.email'));
     if (phone && !/^(\+?84|0)\d{8,10}$/.test(phone.replace(/[\s.\-]/g, ''))) errors.push(t('complaint.err.phone'));
-    if (!reason) errors.push(t('complaint.err.reason'));
-    if (!resolution) errors.push(t('complaint.err.resolution'));
+    if (!reasonRow) errors.push(t('complaint.err.reason'));
+    if (!resolutionRow) errors.push(t('complaint.err.resolution'));
     if (message.length < 10) errors.push(t('complaint.err.message'));
     if (req.proofError || req.proofRejected) errors.push(t('track.complaint.errImage'));
     if (errors.length) {
       priv.remove(files);
-      return res.status(400).render('complaint', complaintView(res, found, {
-        errors, form: Object.assign({}, b, { itemIds: picked, customerName: name, email, phone, message })
+      return res.status(400).render('complaint', await complaintView(res, found, {
+        errors, code, form: Object.assign({}, b, { code, itemIds: picked, itemsFree: b.itemsFree || '', customerName: name, email, phone, message })
       }));
     }
 
+    const order = found.order;
     const inserted = await db('order_complaints').insert({
       order_id: order.id, order_code: order.order_code, customer_name: name, contact: email, phone: phone || null,
-      reason, resolution, items_text: itemsText || null, pay_info: payLines.length ? payLines.join('\n') : null,
+      reason: String(reasonRow.id), reason_label: reasonRow.label_vi, resolution: String(resolutionRow.id), resolution_label: resolutionRow.label_vi,
+      items_text: itemsFinal || null, pay_info: payLines.length ? payLines.join('\n') : null,
       message, status: 'new', locale: res.locals.locale, images: files.length ? JSON.stringify(files) : null
     }).returning('id');
     const id = typeof inserted[0] === 'object' ? inserted[0].id : inserted[0];
@@ -200,4 +204,4 @@ async function submitComplaint(req, res, next) {
   }
 }
 
-module.exports = { showTrack, showComplaint, submitComplaint, uploadProof, REASONS };
+module.exports = { showTrack, showComplaint, submitComplaint, uploadProof };

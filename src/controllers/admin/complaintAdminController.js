@@ -2,6 +2,7 @@ const db = require('../../db');
 const { ensureComplaintSchema } = require('../../services/orderSchema');
 
 const priv = require('../../utils/privateStorage');
+const options = require('../../services/complaintOptions');
 
 const REASON_LABELS = {
   paidNotConfirmed: 'Đã thanh toán nhưng FAW chưa xác nhận',
@@ -33,7 +34,7 @@ async function listComplaints(req, res, next) {
     const exist = new Set(orders.map((o) => o.id));
     res.render('admin/complaints', {
       title: 'Khiếu nại - FAW Admin',
-      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: REASON_LABELS[r.reason] || r.reason, imageList: parseImages(r.images), resolutionLabel: RESOLUTION_LABELS[r.resolution] || '' })),
+      complaints: rows.map((r) => Object.assign({}, r, { orderExists: exist.has(r.order_id), reasonLabel: r.reason_label || REASON_LABELS[r.reason] || r.reason, imageList: parseImages(r.images), resolutionLabel: r.resolution_label || RESOLUTION_LABELS[r.resolution] || '' })),
       newCount: rows.filter((r) => r.status === 'new').length
     });
   } catch (err) {
@@ -55,4 +56,26 @@ async function toggleHandled(req, res, next) {
   }
 }
 
-module.exports = { listComplaints, toggleHandled, serveProof };
+async function showOptions(req, res, next) {
+  try {
+    res.render('admin/complaint-options', {
+      title: 'Tuỳ chọn khiếu nại - FAW Admin',
+      reasons: await options.list('reason', { all: true }),
+      resolutions: await options.list('resolution', { all: true }),
+      saved: req.query.saved === '1'
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function saveOptions(req, res, next) {
+  try {
+    await options.saveKind(req.params.kind, req.body);
+    res.redirect('/admin/khieu-nai/tuy-chon?saved=1');
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listComplaints, toggleHandled, serveProof, showOptions, saveOptions };

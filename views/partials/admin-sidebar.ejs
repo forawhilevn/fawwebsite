@@ -1,4 +1,7 @@
-<button type="button" class="admin-burger" data-admin-burger aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<header class="admin-topbar">
+  <button type="button" class="admin-burger" data-admin-burger aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <a href="/admin" class="admin-topbar__logo">FAW ADMIN</a>
+</header>
 <div class="admin-overlay" data-admin-burger-close></div>
 <aside class="admin-sidebar" id="adminSidebar">
   <a href="/admin" class="admin-sidebar__logo">FAW ADMIN</a>
@@ -17,7 +20,7 @@
       <a href="/admin/lifestyle" class="<%= currentPath.startsWith('/admin/lifestyle') ? 'is-active' : '' %>">Lifestyle (trang chủ)</a>
       <a href="/admin/hinh-nen" class="<%= currentPath.startsWith('/admin/hinh-nen') ? 'is-active' : '' %>">Hình nền sản phẩm</a>
     </div>
-    <a href="/admin/dai-ly" class="<%= currentPath.startsWith('/admin/dai-ly') ? 'is-active' : '' %>">Phân phối (Stockist)</a>
+    <a href="/admin/dai-ly" class="<%= currentPath.startsWith('/admin/dai-ly') ? 'is-active' : '' %>">Điểm bán (Stockist)</a>
     <a href="/admin/khuyen-mai" class="<%= currentPath.startsWith('/admin/khuyen-mai') ? 'is-active' : '' %>">Khuyến mãi</a>
     <a href="/admin/chinh-sach" class="<%= currentPath.startsWith('/admin/chinh-sach') ? 'is-active' : '' %>">Trang chính sách</a>
     <a href="/admin/ma-giam-gia" class="<%= currentPath.startsWith('/admin/ma-giam-gia') ? 'is-active' : '' %>">Mã giảm giá</a>

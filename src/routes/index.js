@@ -40,7 +40,10 @@ router.post('/checkout', checkoutController.checkoutValidators, checkoutControll
 router.get('/order/:code', checkoutController.showConfirmation);
 
 router.get('/track', trackController.showTrack);
-router.get('/track/complaint', trackController.showComplaint);
+router.get('/complaint', trackController.showComplaint);
+router.post('/complaint', trackController.uploadProof, trackController.submitComplaint);
+// old address of the complaint form keeps working
+router.get('/track/complaint', (req, res) => res.redirect(301, req.baseUrl + '/complaint' + (req.query.code ? '?code=' + encodeURIComponent(String(req.query.code)) : '')));
 router.post('/track/complaint', trackController.uploadProof, trackController.submitComplaint);
 
 module.exports = router;

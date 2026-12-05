@@ -91,8 +91,8 @@
   "error.message": "Hệ thống đang gặp sự cố, vui lòng thử lại sau.",
   "error.notFoundTitle": "Không tìm thấy trang",
   "error.notFoundMessage": "Trang bạn tìm không tồn tại hoặc đã bị gỡ bỏ.",
-  "nav.stores": "Phân phối",
-  "stores.title": "Phân phối",
+  "nav.stores": "Điểm ký gửi",
+  "stores.title": "Điểm bán",
   "stores.intro": "Tìm nơi mua FAW gần bạn.",
   "stores.all": "Tất cả",
   "stores.viewMap": "Xem bản đồ",
@@ -236,5 +236,11 @@
   "complaint.sent.title": "Đã gửi khiếu nại",
   "complaint.sent.ref": "Mã tiếp nhận",
   "complaint.sent.mail": "FAW sẽ phản hồi qua email bạn đã để lại. Nhớ kiểm tra cả thư rác và spam.",
-  "complaint.sent.back": "Về trang theo dõi đơn hàng"
+  "complaint.sent.back": "Về trang theo dõi đơn hàng",
+  "nav.complaint": "Khiếu nại",
+  "complaint.code": "Mã đơn hàng",
+  "complaint.codeHint": "Mã đơn hàng nằm trong gmail xác nhận đơn của FAW (kiểm tra cả thư rác và spam).",
+  "complaint.err.code": "Không tìm thấy đơn hàng với mã này. Vui lòng kiểm tra lại mã trong gmail của bạn.",
+  "complaint.itemsNeedCode": "Nhập mã đơn hàng rồi bấm \"Kiểm tra mã\" để chọn sản phẩm liên quan (không bắt buộc).",
+  "complaint.checkCode": "Kiểm tra mã"
 }

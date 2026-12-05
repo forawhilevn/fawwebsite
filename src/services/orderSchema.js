@@ -50,6 +50,8 @@ function ensureComplaintSchema() {
         t.string('resolution', 40).nullable();
         t.text('items_text').nullable();
         t.text('pay_info').nullable();
+        t.string('reason_label', 160).nullable();
+        t.string('resolution_label', 160).nullable();
         t.timestamp('created_at').defaultTo(db.fn.now());
         t.timestamp('handled_at').nullable();
       });
@@ -63,6 +65,12 @@ function ensureComplaintSchema() {
         t.string('resolution', 40).nullable();
         t.text('items_text').nullable();
         t.text('pay_info').nullable();
+      });
+    }).then(() => db.schema.hasColumn('order_complaints', 'reason_label')).then((has) => {
+      if (has) return null;
+      return db.schema.alterTable('order_complaints', (t) => {
+        t.string('reason_label', 160).nullable();
+        t.string('resolution_label', 160).nullable();
       });
     }).catch((err) => { complaintReady = null; throw err; });
   }

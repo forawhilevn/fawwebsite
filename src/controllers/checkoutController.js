@@ -100,7 +100,8 @@ async function submitOrder(req, res, next) {
       });
     }
 
-    const orderCode = generateOrderCode();
+    let orderCode = generateOrderCode();
+    for (let tries = 0; tries < 5 && (await db('orders').where({ order_code: orderCode }).first()); tries++) orderCode = generateOrderCode();
 
     const [orderId] = await db('orders')
       .insert({

@@ -236,5 +236,11 @@
   "complaint.sent.title": "Complaint sent",
   "complaint.sent.ref": "Reference",
   "complaint.sent.mail": "FAW will reply to the email you left. Please also check your junk and spam folders.",
-  "complaint.sent.back": "Back to order tracking"
+  "complaint.sent.back": "Back to order tracking",
+  "nav.complaint": "Complaint",
+  "complaint.code": "Order code",
+  "complaint.codeHint": "Your order code is in the confirmation email from FAW (please also check junk and spam).",
+  "complaint.err.code": "We could not find an order with this code. Please check the code in your email.",
+  "complaint.itemsNeedCode": "Enter your order code and press \"Check code\" to pick related items (optional).",
+  "complaint.checkCode": "Check code"
 }

@@ -2,7 +2,7 @@ const db = require('../../db');
 const mailer = require('../../services/mailer');
 const { ensureOrderShippingSchema } = require('../../services/orderSchema');
 
-const CARRIERS = ['GHTK', 'GHN', 'Viettel Post', 'J&T Express', 'Ninja Van', 'VNPost', 'Ahamove / Grab', 'Khác'];
+const CARRIERS = ['GHTK', 'GHN', 'Viettel Post', 'J&T Express', 'Ninja Van', 'SPX Express', 'VNPost', 'Ahamove / Grab', 'Khác'];
 const STATUSES = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
 
 async function listOrders(req, res, next) {

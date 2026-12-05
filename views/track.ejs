@@ -103,7 +103,7 @@
             <h2 class="track-card__title"><%= t('track.complaint.title') %></h2>
             <p class="track-card__muted"><%= t('track.complaint.btnText') %></p>
           </div>
-          <a class="btn btn-outline" href="<%= locale === 'en' ? '/en' : '' %>/track/complaint?code=<%= encodeURIComponent(order.order_code) %>"><%= t('track.complaint.open') %></a>
+          <a class="btn btn-outline" href="<%= locale === 'en' ? '/en' : '' %>/complaint?code=<%= encodeURIComponent(order.order_code) %>"><%= t('track.complaint.open') %></a>
         </section>
       <% } %>
     </div>

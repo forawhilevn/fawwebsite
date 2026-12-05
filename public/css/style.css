@@ -3802,3 +3802,30 @@ html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child .
     .product-grid-wrap::before { margin-bottom: calc(var(--grid-bg-mbl, -100lvh) + var(--space-6) * var(--grid-bg-pad, 1)); }
   }
 }
+
+/* admin on phones: a fixed top bar holding the burger + logo (instead of a floating button) */
+.admin-topbar { display: none; }
+@media (max-width: 900px) {
+  .admin-topbar {
+    display: flex; align-items: center; gap: 12px; position: fixed; top: 0; left: 0; right: 0; z-index: 1100;
+    height: 56px; padding: 0 12px; box-sizing: border-box; background: #0a0a0a; border-bottom: 1px solid #27272a;
+    box-shadow: 0 2px 12px rgba(0,0,0,.2);
+  }
+  .admin-topbar .admin-burger { position: static; width: 40px; height: 40px; box-shadow: none; border-color: #27272a; flex-shrink: 0; }
+  .admin-topbar__logo { color: #eb252a; font-weight: 800; letter-spacing: .04em; font-size: 18px; text-decoration: none; }
+  .admin-sidebar { top: 56px; height: calc(100vh - 56px); height: calc(100dvh - 56px); padding-top: 12px; }
+  .admin-sidebar .admin-sidebar__logo { display: none; }
+  .admin-overlay { top: 56px; }
+  .admin-main { padding-top: 72px; }
+}
+
+/* admin: complaint options editor */
+.opt-table input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d4d4d8; border-radius: 6px; font: inherit; font-size: 14px; }
+.opt-new input[type="text"] { background: #fafafa; }
+
+/* Anti-orphan: no single word left alone on the last line */
+h1, h2, h3, h4, .page-title, .oc-line,
+.order-confirmation__verify, .track__intro, .track__error, .track-card__hint,
+.form-error-box, .form-success-box, .complaint__intro, .complaint__lead,
+.pdp-scrollhint, .site-footer__track, .opt-hint { text-wrap: balance; }
+p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }

@@ -4,13 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title><%= title %></title>
-<link rel="stylesheet" href="/css/style.css" />
+<link rel="stylesheet" href="/css/style.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '' %>" />
 </head>
 <body class="admin-body">
 <div class="admin-shell">
   <%- include('../partials/admin-sidebar') %>
   <main class="admin-main">
-    <h1>Khiếu nại <% if (newCount > 0) { %><span class="admin-badge admin-badge--pending"><%= newCount %> mới</span><% } %></h1>
+    <h1 style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">Khiếu nại <% if (newCount > 0) { %><span class="admin-badge admin-badge--pending"><%= newCount %> mới</span><% } %></h1>
+    <p><a class="admin-btn admin-btn--outline" href="/admin/khieu-nai/tuy-chon" style="display:inline-block;">Chỉnh danh sách vấn đề / mong muốn</a></p>
     <div class="admin-card">
       <table class="admin-table">
         <thead><tr><th>Thời gian</th><th>Mã đơn</th><th>Khách hàng</th><th>Liên hệ</th><th>Vấn đề</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr></thead>
