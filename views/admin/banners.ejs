@@ -25,8 +25,8 @@
          g.list.forEach(function (b) { if (b.is_active && liveIds.length < 5) liveIds.push(b.id); });
     %>
     <div class="admin-card" id="banner-<%= g.device %>">
-      <h2 style="margin-top:0; font-size:16px;"><%= g.title %></h2>
-      <p style="font-size:13px; color:#71717a; margin-top:-4px;">
+      <h2 style="margin:0 0 10px; font-size:16px; line-height:1.3;"><%= g.title %></h2>
+      <p style="font-size:13px; line-height:1.55; color:#71717a; margin:0 0 16px;">
         Hiển thị ở đầu <a href="/" target="_blank">trang chủ</a> trên <strong><%= g.device === 'desktop' ? 'máy tính / tablet (màn hình rộng hơn 640px)' : 'điện thoại (màn hình từ 640px trở xuống)' %></strong>.
         Kích thước ảnh: <strong><%= g.size %></strong>. Xoay vòng tối đa <strong>5 banner đầu đang bật</strong> (viền đỏ), tự chuyển mỗi 5 giây.
         Danh sách này độc lập với danh sách <%= g.device === 'desktop' ? 'mobile' : 'desktop' %>: số lượng, hình và thứ tự có thể khác nhau.

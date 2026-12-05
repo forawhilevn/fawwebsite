@@ -12,8 +12,7 @@
   <div class="page-shell page-shell--light">
     <div class="container track">
       <% var pfx = locale === 'en' ? '/en' : ''; var codeVal = (order && order.order_code) || code || ''; var backUrl = pfx + '/track' + (codeVal && order ? '?code=' + encodeURIComponent(codeVal) : ''); %>
-      <% var _w = String(t('complaint.title')).trim().split(/\s+/); var _h = Math.ceil(_w.length / 2); %>
-      <h1 class="page-title"><span class="oc-line"><%= _w.slice(0, _h).join(' ') %></span><% if (_w.length > _h) { %> <span class="oc-line"><%= _w.slice(_h).join(' ') %></span><% } %></h1>
+      <h1 class="page-title" style="white-space:nowrap;"><%= t('complaint.title') %></h1>
 
       <% if (sent) { %>
         <section class="track-card track-sent-card" role="status">
