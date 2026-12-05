@@ -25,7 +25,9 @@ window.FAWMotion.initVideoIntro = function initVideoIntro() {
     intro.style.display = 'none';
     return;
   }
-  try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+  // The "seen" flag is only written once the video really starts playing (see 'playing' below),
+  // so a visit where the video failed never hides the intro on the next visit.
+  function markSeen() { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} }
 
   var ua = navigator.userAgent || '';
   var appleWebKit = /iP(hone|ad|od)/.test(ua) || (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua));
@@ -142,6 +144,7 @@ window.FAWMotion.initVideoIntro = function initVideoIntro() {
   video.addEventListener('playing', function () {
     if (!video.videoWidth && !blobTried) { setTimeout(function () { if (!video.videoWidth) useBlob(); }, 400); }
     playing = true;
+    markSeen();
     intro.classList.add('is-playing');
     clearTimeout(hardStop);
     hardStop = setTimeout(finish, Math.max(4000, ((video.duration || 8) - video.currentTime) * 1000 + 2500));
@@ -153,7 +156,7 @@ window.FAWMotion.initVideoIntro = function initVideoIntro() {
   // Not playing after 2.5s -> switch to the in-memory copy once.
   setTimeout(function () {
     if (!intro.classList.contains('is-playing') && !finished && !needsTap) useBlob();
-  }, 1200);
+  }, 1500);
 
   timer = setInterval(function () {
     if (video.currentTime >= REVEAL_AT) reveal();
@@ -165,9 +168,18 @@ window.FAWMotion.initVideoIntro = function initVideoIntro() {
   // Never leave visitors stuck behind a video that does not start.
   setTimeout(function () {
     if (!intro.classList.contains('is-playing') && !needsTap) finish();
-  }, 3500);
+  }, 8000);
 
   tryPlay();
+
+  // Safari/iPad: if autoplay is refused without an error, the first touch starts the clip.
+  var kick = function () {
+    document.removeEventListener('touchstart', kick, true);
+    document.removeEventListener('click', kick, true);
+    if (!playing && !finished) { try { var pk = video.play(); if (pk && pk.catch) pk.catch(function () {}); } catch (e) {} }
+  };
+  document.addEventListener('touchstart', kick, true);
+  document.addEventListener('click', kick, true);
 
   if (skip) {
     setTimeout(function () { skip.classList.add('is-visible'); }, 1500);

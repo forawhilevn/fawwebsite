@@ -13,7 +13,9 @@ const gridBackground = require('../services/gridBackground');
 function assetVersion() {
   try {
     const dir = path.join(__dirname, '..', '..', 'public');
-    const files = ['css/style.css', 'js/main.js', 'js/product.js'];
+    const files = ['css/style.css', 'js/main.js', 'js/product.js', 'js/hero-slider.js', 'js/admin.js',
+      'js/motion/index.js', 'js/motion/video-intro.js', 'js/motion/preloader.js', 'js/motion/page-transitions.js',
+      'js/motion/scroll-reveal.js', 'js/motion/parallax.js', 'js/motion/smooth-scroll.js'];
     return String(Math.max.apply(null, files.map((f) => Math.floor(fs.statSync(path.join(dir, f)).mtimeMs))));
   } catch (err) {
     return String(Date.now());
