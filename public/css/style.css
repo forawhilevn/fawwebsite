@@ -3848,3 +3848,12 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 .track__intro .intro-line { display: block; }
 @media (min-width: 641px) { .track__intro { max-width: none; } .track__intro .intro-line { white-space: nowrap; } }
 .track__intro .intro-note { display: block; margin-top: 2px; font-size: 13px; opacity: .85; }
+
+/* Home banner: fixed ratio (the suggested 1920x960), the whole image is always visible - never cropped top/bottom */
+.hero.hero--slider { min-height: 0; height: auto; max-height: none; aspect-ratio: 1920 / 960; }
+.hero--slider .hero__bg,
+.hero--slider .hero__bg[data-parallax] { inset: 0; top: 0; height: 100%; width: 100%; object-fit: cover; transform: none !important; }
+@media (max-width: 640px) {
+  .hero.hero--slider { min-height: 0; height: auto; max-height: none; aspect-ratio: 1920 / 960; }
+  .hero.hero--slider.hero--has-mobile { aspect-ratio: 900 / 1100; }
+}
