@@ -3652,3 +3652,17 @@ html.intro-running:not(.intro-revealed) .section__title { animation-play-state: 
 .policy-tab:hover { color: #fff; }
 .policy-tab.is-active { color: var(--color-red); text-decoration-thickness: 2px; }
 .policy-tabs__sep { color: rgba(255,255,255,0.45); font-weight: 400; }
+
+/* Home hero entrance: the banner is visible from the very first frame (no waiting for scripts/scroll),
+   it just settles in — photo eases from a slight zoom, the title glides up. Pure CSS, starts immediately. */
+@keyframes faw-hero-settle { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes faw-hero-title-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.hero__slide picture { display: block; width: 100%; height: 100%; }
+.hero--slider .hero__slide:first-child picture { animation: faw-hero-settle 1.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero--slider .hero__slide:first-child .hero__title { animation: faw-hero-title-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+/* while the video intro covers the page, hold the entrance until the intro starts uncovering it */
+html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child picture,
+html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child .hero__title { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .hero--slider .hero__slide:first-child picture, .hero--slider .hero__slide:first-child .hero__title { animation: none; }
+}
