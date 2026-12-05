@@ -3678,7 +3678,8 @@ html.intro-running:not(.intro-revealed) .hero--slider .hero__slide:first-child .
 /* ==========================================================================
    Order tracking + complaint pages (dark glass, same look as checkout)
    ========================================================================== */
-.site-footer__meta .site-footer__track { grid-column: 2; }
+.site-footer__meta > a { grid-column: 2; }
+.site-footer__meta > a.site-footer__handle { grid-column: 1; }
 .track { max-width: 640px; margin: 0 auto; }
 .track .page-title { text-align: center; }
 .track__intro { text-align: center; margin: -8px auto 24px; max-width: 480px; color: var(--color-fg-muted); font-size: 15px; line-height: 1.5; }
@@ -3842,3 +3843,8 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 /* Stockist: gap from the title down to the intro line = gap from the header down to the title */
 .page-title + .stores-intro { margin-top: -28px; }
 @media (min-width: 641px) and (max-width: 900px) { .page-title + .stores-intro { margin-top: -22px; } }
+
+/* track order / support: intro sentences each on their own line */
+.track__intro .intro-line { display: block; }
+@media (min-width: 641px) { .track__intro { max-width: none; } .track__intro .intro-line { white-space: nowrap; } }
+.track__intro .intro-note { display: block; margin-top: 2px; font-size: 13px; opacity: .85; }

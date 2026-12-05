@@ -146,6 +146,7 @@
   "order.emailSpam": "Vui lòng kiểm tra cả mục thư rác và spam.",
   "nav.track": "Theo dõi đơn hàng",
   "track.title": "THEO DÕI ĐƠN HÀNG",
+  "track.introNote": "(Kiểm tra cả thư mục rác và spam)",
   "track.intro": "Nhập mã đơn hàng FAW đã được gửi qua gmail để xem trạng thái đơn.",
   "track.codeLabel": "Mã đơn hàng",
   "track.codePlaceholder": "Ví dụ: FAWXXXXXXXX",

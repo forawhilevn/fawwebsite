@@ -26,7 +26,7 @@
           </div>
         </section>
       <% } else { %>
-        <p class="track__intro"><%= t('complaint.intro') %></p>
+        <p class="track__intro"><% String(t('complaint.intro')).split(/(?<=[.!?])\s+/).forEach(function (line) { %><span class="intro-line"><%= line %></span><% }); %></p>
 
         <% if (order) { %>
         <section class="track-card">

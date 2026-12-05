@@ -146,6 +146,7 @@
   "order.emailSpam": "Please also check your junk and spam folders.",
   "nav.track": "Track order",
   "track.title": "TRACK YOUR ORDER",
+  "track.introNote": "(Check your junk and spam folders too)",
   "track.intro": "Enter the FAW order code we emailed you to see your order status.",
   "track.codeLabel": "Order code",
   "track.codePlaceholder": "e.g. FAWXXXXXXXX",
