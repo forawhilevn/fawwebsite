@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "migrate": "knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",
     "seed": "knex seed:run"
@@ -26,9 +26,6 @@
     "multer": "^2.2.0",
     "mysql2": "^3.26.0",
     "nodemailer": "^10.6.3"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.4"
   },
   "overrides": {
     "proxy-addr": "^2.0.8",
