@@ -24,8 +24,8 @@
     "jimp": "^1.6.1",
     "knex": "^3.1.0",
     "multer": "^2.2.0",
-    "mysql2": "^3.11.3",
-    "nodemailer": "^10.1.4"
+    "mysql2": "^3.26.0",
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"
