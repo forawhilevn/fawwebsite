@@ -41,7 +41,10 @@
         </div>
       <% } %>
 
-      <a href="<%= locale === 'en' ? '/en' : '/' %>" class="btn btn-outline" style="margin-top: 32px;"><%= t('order.backToHome') %></a>
+      <p class="order-confirmation__verify" style="margin-top: 14px;"><%= t('order.emailNote') %><br /><%= t('order.emailSpam') %></p>
+
+      <a href="<%= locale === 'en' ? '/en' : '' %>/track?code=<%= encodeURIComponent(order.order_code) %>" class="btn btn-outline" style="margin-top: 32px;"><%= t('nav.track') %></a>
+      <a href="<%= locale === 'en' ? '/en' : '/' %>" class="btn btn-outline" style="margin-top: 12px;"><%= t('order.backToHome') %></a>
     </div>
   </div>
 </main>

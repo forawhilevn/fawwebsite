@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title><%= title %></title>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="admin-body">
+<div class="admin-shell">
+  <%- include('../partials/admin-sidebar') %>
+  <main class="admin-main">
+    <h1>Khiếu nại <% if (newCount > 0) { %><span class="admin-badge admin-badge--pending"><%= newCount %> mới</span><% } %></h1>
+    <div class="admin-card">
+      <table class="admin-table">
+        <thead><tr><th>Thời gian</th><th>Mã đơn</th><th>Khách hàng</th><th>Liên hệ</th><th>Vấn đề</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+          <% complaints.forEach(function (c) { %>
+            <tr>
+              <td style="white-space:nowrap;"><%= c.created_at ? new Date(c.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '' %></td>
+              <td><% if (c.orderExists) { %><a href="/admin/don-hang/<%= c.order_id %>"><%= c.order_code %></a><% } else { %><%= c.order_code %><% } %></td>
+              <td><%= c.customer_name %></td>
+              <td><%= c.contact %></td>
+              <td><%= c.reasonLabel %></td>
+              <td style="white-space:pre-wrap; max-width:360px; overflow-wrap:anywhere;"><%= c.message %></td>
+              <td><span class="admin-badge admin-badge--<%= c.status === 'handled' ? 'completed' : 'pending' %>"><%= c.status === 'handled' ? 'Đã xử lý' : 'Mới' %></span></td>
+              <td>
+                <form action="/admin/khieu-nai/<%= c.id %>/xu-ly" method="post">
+                  <button type="submit" class="admin-btn admin-btn--outline"><%= c.status === 'handled' ? 'Mở lại' : 'Đã xử lý' %></button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+          <% if (complaints.length === 0) { %>
+            <tr><td colspan="8">Chưa có khiếu nại nào.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

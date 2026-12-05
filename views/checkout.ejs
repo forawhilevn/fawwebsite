@@ -13,37 +13,50 @@
     <div class="container">
       <h1 class="page-title"><%= t('checkout.title') %></h1>
 
-      <form action="<%= locale === 'en' ? '/en/checkout' : '/checkout' %>" method="post" class="checkout-layout">
+      <form action="<%= locale === 'en' ? '/en/checkout' : '/checkout' %>" method="post" class="checkout-layout" novalidate data-checkout-form>
         <div>
+          <% if (errors.length > 0) { %>
+            <div class="form-error-box" data-first-error role="alert">
+              <strong><%= t('checkout.errorTitle') %></strong>
+              <ul><% errors.forEach(function(err) { %><li><%= err.msg %></li><% }); %></ul>
+            </div>
+          <% } %>
           <h3 style="margin-bottom: 16px;"><%= t('checkout.customerInfo') %></h3>
 
           <div class="form-field <%= errors.find(e => e.path === 'customerName') ? 'form-field--error' : '' %>">
             <label><%= t('checkout.fullName') %></label>
-            <input type="text" name="customerName" value="<%= formData.customerName || '' %>" required />
+            <input type="text" name="customerName" value="<%= formData.customerName || '' %>" required data-validate="required" data-msg="<%= t('checkout.err.customerName') %>" autocomplete="name" />
+            <% var e1 = errors.find(e => e.path === 'customerName'); if (e1) { %><p class="field-error"><%= e1.msg %></p><% } %>
           </div>
 
           <div class="form-field <%= errors.find(e => e.path === 'phone') ? 'form-field--error' : '' %>">
             <label><%= t('checkout.phone') %></label>
-            <input type="tel" name="phone" value="<%= formData.phone || '' %>" required />
+            <input type="tel" name="phone" inputmode="tel" value="<%= formData.phone || '' %>" required data-validate="phone" data-msg="<%= t('checkout.err.phone') %>" autocomplete="tel" />
+            <% var e2 = errors.find(e => e.path === 'phone'); if (e2) { %><p class="field-error"><%= e2.msg %></p><% } %>
           </div>
 
-          <div class="form-field">
+          <div class="form-field <%= errors.find(e => e.path === 'email') ? 'form-field--error' : '' %>">
             <label><%= t('checkout.email') %></label>
-            <input type="email" name="email" value="<%= formData.email || '' %>" />
+            <input type="email" name="email" inputmode="email" value="<%= formData.email || '' %>" required data-validate="email" data-msg="<%= t('checkout.err.email') %>" autocomplete="email" />
+            <% var e3 = errors.find(e => e.path === 'email'); if (e3) { %><p class="field-error"><%= e3.msg %></p><% } %>
+            <p class="field-hint"><%= t('checkout.emailHint') %></p>
+            <p class="field-hint"><%= t('checkout.emailSpam') %></p>
           </div>
 
           <div class="form-field <%= errors.find(e => e.path === 'shippingZone') ? 'form-field--error' : '' %>">
             <label><%= t('checkout.zone') %></label>
-            <select name="shippingZone" data-checkout-zone required>
+            <select name="shippingZone" data-checkout-zone required data-validate="required" data-msg="<%= t('checkout.zoneRequired') %>">
               <option value="" <%= !pricing.zone ? 'selected' : '' %> disabled><%= t('checkout.chooseZone') %></option>
               <option value="hcm" <%= pricing.zone === 'hcm' ? 'selected' : '' %>><%= t('checkout.zoneHcm') %></option>
               <option value="other" <%= pricing.zone === 'other' ? 'selected' : '' %>><%= t('checkout.zoneOther') %></option>
             </select>
+            <% var e4 = errors.find(e => e.path === 'shippingZone'); if (e4) { %><p class="field-error"><%= e4.msg %></p><% } %>
           </div>
 
           <div class="form-field <%= errors.find(e => e.path === 'address') ? 'form-field--error' : '' %>">
             <label><%= t('checkout.address') %></label>
-            <textarea name="address" rows="3" required><%= formData.address || '' %></textarea>
+            <textarea name="address" rows="3" required data-validate="required" data-msg="<%= t('checkout.err.address') %>" autocomplete="street-address"><%= formData.address || '' %></textarea>
+            <% var e5 = errors.find(e => e.path === 'address'); if (e5) { %><p class="field-error"><%= e5.msg %></p><% } %>
           </div>
 
           <div class="form-field">
@@ -63,11 +76,6 @@
 
           <p class="payment-hint"><%= t('checkout.qrRequired') %></p>
 
-          <% if (errors.length > 0) { %>
-            <p class="form-error" style="margin-top: 12px;">
-              <% errors.forEach(function(err) { %><%= err.msg %><br/><% }); %>
-            </p>
-          <% } %>
         </div>
 
         <div>

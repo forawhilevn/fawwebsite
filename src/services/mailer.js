@@ -161,7 +161,7 @@ function esc(v) {
 
 const COPY = {
   vi: {
-    payCod: 'COD — cọc 50% tiền hàng qua QR', payQr: 'Chuyển khoản QR (100%)', deposit: 'Cọc trước (50% tiền hàng)', remaining: 'Còn lại khi nhận hàng',
+    payCod: 'COD — cọc 10% tiền hàng qua QR', payQr: 'Chuyển khoản QR (100%)', deposit: 'Cọc trước (10% tiền hàng)', remaining: 'Còn lại khi nhận hàng',
     item: 'Sản phẩm', qty: 'SL', price: 'Giá', subtotal: 'Tạm tính', ship: 'Phí vận chuyển', discount: 'Giảm giá', total: 'Tổng cộng',
     name: 'Họ tên', phone: 'Điện thoại', email: 'Email', address: 'Địa chỉ', note: 'Ghi chú', payment: 'Thanh toán',
     custSubject: (c) => 'FAW — Xác nhận đơn hàng ' + c,
@@ -171,7 +171,7 @@ const COPY = {
     adminTitle: 'Có đơn hàng mới'
   },
   en: {
-    payCod: 'COD — 50% deposit by QR', payQr: 'QR bank transfer (100%)', deposit: 'Deposit (50% of goods)', remaining: 'Remaining on delivery',
+    payCod: 'COD — 10% deposit by QR', payQr: 'QR bank transfer (100%)', deposit: 'Deposit (10% of goods)', remaining: 'Remaining on delivery',
     item: 'Item', qty: 'Qty', price: 'Price', subtotal: 'Subtotal', ship: 'Shipping', discount: 'Discount', total: 'Total',
     name: 'Name', phone: 'Phone', email: 'Email', address: 'Address', note: 'Note', payment: 'Payment',
     custSubject: (c) => 'FAW — Order confirmation ' + c,
@@ -313,4 +313,44 @@ async function sendShippingUpdate(orderId) {
   }
 }
 
-module.exports = { sendMail, isConfigured, buildMessage, sendNewOrder, sendShippingUpdate };
+// New complaint from the tracking page: mail to FAW (+ a receipt to the customer when they left an e-mail).
+async function sendComplaint(complaintId) {
+  try {
+    const t = getTransport();
+    if (!t) return;
+    const c = await db('order_complaints').where({ id: complaintId }).first();
+    if (!c) return;
+    const from = '"FOR A WHILE" <' + mailUser() + '>';
+    const adminTo = process.env.MAIL_TO || process.env.ADMIN_EMAIL || mailUser();
+    const isMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.contact);
+    const base = String(process.env.SITE_URL || 'https://forawhile.world').replace(/\/+$/, '');
+    const jobs = [];
+    const adminHtml = '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
+      '<h1 style="font-size:20px;margin:0 0 4px;color:#eb252a;">FOR A WHILE</h1>' +
+      '<h2 style="font-size:18px;margin:0 0 12px;">Khiếu nại mới — ' + esc(c.order_code) + '</h2>' +
+      '<p style="margin:0 0 6px;"><b>Khách:</b> ' + esc(c.customer_name) + '</p>' +
+      '<p style="margin:0 0 6px;"><b>Liên hệ:</b> ' + esc(c.contact) + '</p>' +
+      '<p style="margin:0 0 6px;"><b>Vấn đề:</b> ' + esc(c.reason) + '</p>' +
+      '<p style="margin:12px 0;white-space:pre-wrap;line-height:1.5;">' + esc(c.message) + '</p>' +
+      '<p><a href="' + esc(base + '/admin/khieu-nai') + '">Mở trang quản trị</a></p></div>';
+    jobs.push(t.sendMail({ from, to: adminTo, subject: '[FAW] Khiếu nại mới ' + c.order_code, html: adminHtml,
+      text: 'Khiếu nại mới ' + c.order_code + '\nKhách: ' + c.customer_name + '\nLiên hệ: ' + c.contact + '\nVấn đề: ' + c.reason + '\n\n' + c.message,
+      replyTo: isMail ? c.contact : undefined }));
+    if (isMail) {
+      const en = c.locale === 'en';
+      const title = en ? 'We received your request' : 'FAW đã nhận được khiếu nại của bạn';
+      const body = en ? 'Thank you. Our team will review order ' + c.order_code + ' and get back to you as soon as possible.'
+                      : 'Cảm ơn bạn. FAW sẽ kiểm tra đơn hàng ' + c.order_code + ' và liên hệ lại với bạn sớm nhất.';
+      const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:560px;margin:0 auto;padding:24px;">' +
+        '<h1 style="font-size:20px;margin:0 0 4px;color:#eb252a;">FOR A WHILE</h1>' +
+        '<h2 style="font-size:18px;margin:0 0 12px;">' + esc(title) + '</h2><p style="line-height:1.5;">' + esc(body) + '</p></div>';
+      jobs.push(t.sendMail({ from, to: c.contact, subject: 'FAW — ' + title + ' ' + c.order_code, html, text: title + '\n' + body, replyTo: adminTo }));
+    }
+    const results = await Promise.allSettled(jobs);
+    results.forEach((r) => { if (r.status === 'rejected') console.error('[mailer] gửi email khiếu nại lỗi:', r.reason && r.reason.message ? r.reason.message : r.reason); });
+  } catch (err) {
+    console.error('[mailer]', err && err.message ? err.message : err);
+  }
+}
+
+module.exports = { sendMail, isConfigured, buildMessage, sendNewOrder, sendShippingUpdate, sendComplaint };

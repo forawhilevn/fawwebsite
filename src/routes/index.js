@@ -9,6 +9,7 @@ const checkoutController = require('../controllers/checkoutController');
 const pagesController = require('../controllers/pagesController');
 const pageController = require('../controllers/pageController');
 const storesController = require('../controllers/storesController');
+const trackController = require('../controllers/trackController');
 
 router.get('/', homeController.showHome);
 
@@ -37,5 +38,8 @@ router.get('/checkout', checkoutController.showCheckout);
 router.get('/checkout/quote', checkoutController.quote);
 router.post('/checkout', checkoutController.checkoutValidators, checkoutController.submitOrder);
 router.get('/order/:code', checkoutController.showConfirmation);
+
+router.get('/track', trackController.showTrack);
+router.post('/track/complaint', trackController.submitComplaint);
 
 module.exports = router;

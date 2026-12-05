@@ -495,6 +495,63 @@
     }
   });
 
+  // Checkout: tell the customer exactly which field is missing or wrong (no silent blocked button)
+  function checkoutFieldOk(el) {
+    var v = String(el.value || '').trim();
+    var kind = el.getAttribute('data-validate');
+    if (kind === 'phone') return /^(0\d{9}|\+84\d{9})$/.test(v.replace(/[\s.-]/g, ''));
+    if (kind === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    return v !== '';
+  }
+  function checkoutSetError(el, bad) {
+    var field = el.closest('.form-field');
+    if (!field) return;
+    field.classList.toggle('form-field--error', bad);
+    var p = field.querySelector('.field-error');
+    if (bad) {
+      if (!p) {
+        p = document.createElement('p');
+        p.className = 'field-error';
+        var hint = field.querySelector('.field-hint');
+        if (hint) field.insertBefore(p, hint); else field.appendChild(p);
+      }
+      p.textContent = el.getAttribute('data-msg') || '';
+    } else if (p) {
+      p.remove();
+    }
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches || !form.matches('[data-checkout-form]')) return;
+    var first = null;
+    form.querySelectorAll('[data-validate]').forEach(function (el) {
+      if (el.tagName === 'INPUT' && el.name === 'phone') el.value = el.value.replace(/[\s.-]/g, '');
+      var bad = !checkoutFieldOk(el);
+      checkoutSetError(el, bad);
+      if (bad && !first) first = el;
+    });
+    if (first) {
+      e.preventDefault();
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { first.focus({ preventScroll: true }); } catch (err) { first.focus(); }
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.matches && el.matches('[data-checkout-form] [data-validate]') && checkoutFieldOk(el)) checkoutSetError(el, false);
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.matches && el.matches('[data-checkout-form] select[data-validate]') && checkoutFieldOk(el)) checkoutSetError(el, false);
+  });
+  // server said something is wrong: bring the message into view
+  function checkoutScrollToError() {
+    var box = document.querySelector('[data-first-error]');
+    if (box) box.scrollIntoView({ block: 'center' });
+  }
+  if (document.readyState !== 'loading') setTimeout(checkoutScrollToError, 50);
+  else document.addEventListener('DOMContentLoaded', function () { setTimeout(checkoutScrollToError, 50); });
+
   // Policy page: switch between return / shipping policy without reloading
   document.addEventListener('click', function (e) {
     var tab = e.target.closest && e.target.closest('[data-policy-tab]');

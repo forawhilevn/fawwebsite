@@ -13,6 +13,7 @@ const lookbookController = require('../controllers/admin/lookbookController');
 const lookbookLibraryController = require('../controllers/admin/lookbookLibraryController');
 const lifestyleController = require('../controllers/admin/lifestyleController');
 const orderAdminController = require('../controllers/admin/orderAdminController');
+const complaintAdminController = require('../controllers/admin/complaintAdminController');
 const bannerController = require('../controllers/admin/bannerController');
 const discountAdminController = require('../controllers/admin/discountAdminController');
 const sizeChartController = require('../controllers/admin/sizeChartController');
@@ -117,6 +118,9 @@ router.post('/don-hang/:id/trang-thai', orderAdminController.updateStatus);
 router.post('/don-hang/:id/van-chuyen', orderAdminController.saveShipping);
 router.post('/don-hang/:id/thanh-toan', orderAdminController.markPaid);
 router.post('/don-hang/:id/huy-thanh-toan', orderAdminController.markUnpaid);
+
+router.get('/khieu-nai', complaintAdminController.listComplaints);
+router.post('/khieu-nai/:id/xu-ly', complaintAdminController.toggleHandled);
 
 router.get('/ton-kho', inventoryController.showInventory);
 router.post('/ton-kho/luu', inventoryController.saveInventory);

@@ -29,4 +29,28 @@ function ensureOrderShippingSchema() {
   return shipReady;
 }
 
-module.exports = { ensureOrderDepositSchema, ensureOrderShippingSchema };
+// Customer complaints sent from the order-tracking page.
+let complaintReady = null;
+function ensureComplaintSchema() {
+  if (!complaintReady) {
+    complaintReady = db.schema.hasTable('order_complaints').then((has) => {
+      if (has) return null;
+      return db.schema.createTable('order_complaints', (t) => {
+        t.increments('id');
+        t.integer('order_id').unsigned().nullable();
+        t.string('order_code', 40).notNullable();
+        t.string('customer_name', 120).notNullable();
+        t.string('contact', 160).notNullable();
+        t.string('reason', 40).notNullable();
+        t.text('message').notNullable();
+        t.string('status', 20).notNullable().defaultTo('new');
+        t.string('locale', 5).nullable();
+        t.timestamp('created_at').defaultTo(db.fn.now());
+        t.timestamp('handled_at').nullable();
+      });
+    }).catch((err) => { complaintReady = null; throw err; });
+  }
+  return complaintReady;
+}
+
+module.exports = { ensureOrderDepositSchema, ensureOrderShippingSchema, ensureComplaintSchema };

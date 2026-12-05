@@ -56,6 +56,7 @@ async function quote(req, res, next) {
 const checkoutValidators = [
   body('customerName').trim().notEmpty().isLength({ max: 150 }),
   body('phone').trim().matches(/^(0\d{9}|\+84\d{9})$/),
+  body('email').trim().isEmail().isLength({ max: 150 }),
   body('address').trim().notEmpty().isLength({ max: 300 }),
   body('paymentMethod').isIn(['cod', 'vietqr'])
 ];
@@ -69,7 +70,12 @@ async function submitOrder(req, res, next) {
       return res.redirect('/cart');
     }
 
-    const errors = validationResult(req).array();
+    // one clear message per field (first problem only), in the customer's language
+    const seen = {};
+    const errors = validationResult(req).array().filter((e) => (seen[e.path] ? false : (seen[e.path] = true))).map((e) => ({
+      path: e.path,
+      msg: res.locals.t('checkout.err.' + e.path)
+    }));
     if (pricingService.ZONES.indexOf(req.body.shippingZone) === -1) {
       errors.push({ path: 'shippingZone', msg: res.locals.t('checkout.zoneRequired') });
     }
@@ -101,7 +107,7 @@ async function submitOrder(req, res, next) {
         order_code: orderCode,
         customer_name: req.body.customerName,
         phone: req.body.phone,
-        email: req.body.email || null,
+        email: String(req.body.email || '').trim(),
         address: req.body.address,
         note: req.body.note || null,
         payment_method: req.body.paymentMethod,

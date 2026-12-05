@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="<%= locale %>">
+<head>
+<%- include('partials/head') %>
+</head>
+<body class="<%= bodyClass %>" data-barba="wrapper">
+<%- include('partials/preloader') %>
+<div data-barba="container" data-barba-namespace="track">
+<%- include('partials/header') %>
+
+<main>
+  <div class="page-shell page-shell--light">
+    <div class="container track">
+      <h1 class="page-title"><%= t('track.title') %></h1>
+      <p class="track__intro"><%= t('track.intro') %></p>
+
+      <form class="track__form" action="<%= locale === 'en' ? '/en/track' : '/track' %>" method="get">
+        <div class="form-field">
+          <label for="trackCode"><%= t('track.codeLabel') %></label>
+          <input id="trackCode" type="text" name="code" value="<%= code %>" placeholder="<%= t('track.codePlaceholder') %>" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+        </div>
+        <button type="submit" class="btn btn-primary track__submit"><%= t('track.submit') %></button>
+      </form>
+
+      <% if (error) { %>
+        <div class="form-error-box track__error" role="alert"><%= error %></div>
+      <% } %>
+
+      <% if (order) { %>
+        <% var st = order.status; var codDeposit = order.payment_method === 'cod' && Number(order.deposit_amount) > 0; %>
+        <section class="track-card">
+          <div class="track-card__head">
+            <div>
+              <div class="track-card__code"><%= order.order_code %></div>
+              <% if (placedAt) { %><div class="track-card__muted"><%= t('track.placedAt') %>: <%= placedAt %></div><% } %>
+            </div>
+            <span class="track-badge track-badge--<%= st %>"><%= t('track.status.' + st) %></span>
+          </div>
+
+          <% if (!cancelled) { %>
+          <ol class="track-steps" aria-label="<%= t('track.title') %>">
+            <% steps.forEach(function (s, i) { %>
+              <li class="track-steps__item<%= i < stepIndex ? ' is-done' : '' %><%= i === stepIndex ? ' is-current' : '' %>">
+                <span class="track-steps__dot"></span>
+                <span class="track-steps__label"><%= t('track.status.' + s) %></span>
+              </li>
+            <% }); %>
+          </ol>
+          <% } %>
+          <p class="track-card__hint"><%= t('track.hint.' + st) %></p>
+        </section>
+
+        <section class="track-card">
+          <h2 class="track-card__title"><%= t('track.payment') %></h2>
+          <div class="track-rows">
+            <div><span><%= t('track.pay.method') %></span><span><%= order.payment_method === 'cod' ? t('track.pay.methodCod') : t('track.pay.methodQr') %></span></div>
+            <div><span><%= t('track.payment') %></span><span><strong><%= order.payment_status === 'paid' ? (codDeposit ? t('track.pay.depositPaid') : t('track.pay.paid')) : (codDeposit ? t('track.pay.depositUnpaid') : t('track.pay.unpaid')) %></strong></span></div>
+            <% if (codDeposit) { %>
+              <div><span><%= t('order.depositAmount') %></span><span><%= formatVND(order.deposit_amount) %></span></div>
+              <div><span><%= t('order.remainingCod') %></span><span><%= formatVND(Math.max(0, order.total - order.deposit_amount)) %></span></div>
+            <% } %>
+          </div>
+        </section>
+
+        <section class="track-card">
+          <h2 class="track-card__title"><%= t('track.shipping') %></h2>
+          <% if (order.tracking_code) { %>
+            <div class="track-rows">
+              <% if (order.carrier) { %><div><span><%= t('track.carrier') %></span><span><%= order.carrier %></span></div><% } %>
+              <div><span><%= t('track.trackingCode') %></span><span><strong><%= order.tracking_code %></strong></span></div>
+            </div>
+            <% if (trackUrl) { %><a class="btn btn-outline track__carrier-link" href="<%= trackUrl %>" target="_blank" rel="noopener noreferrer"><%= t('track.trackLink') %></a><% } %>
+          <% } else { %>
+            <p class="track-card__muted"><%= t('track.notShipped') %></p>
+          <% } %>
+        </section>
+
+        <section class="track-card">
+          <h2 class="track-card__title"><%= t('track.items') %></h2>
+          <ul class="track-items">
+            <% items.forEach(function (it) { %>
+              <li>
+                <div>
+                  <div class="track-items__name"><%= it.product_name %></div>
+                  <% if (it.variant_label) { %><div class="track-card__muted"><%= it.variant_label %></div><% } %>
+                </div>
+                <div class="track-items__qty">× <%= it.quantity %></div>
+                <div class="track-items__price"><%= formatVND(it.price * it.quantity) %></div>
+              </li>
+            <% }); %>
+          </ul>
+          <div class="track-rows track-rows--totals">
+            <div><span><%= t('track.subtotal') %></span><span><%= formatVND(order.subtotal) %></span></div>
+            <% if (Number(order.discount_amount) > 0) { %><div><span><%= t('track.discount') %></span><span>-<%= formatVND(order.discount_amount) %></span></div><% } %>
+            <div><span><%= t('track.shippingFee') %></span><span><%= formatVND(order.shipping_fee || 0) %></span></div>
+            <div class="track-rows__total"><span><%= t('cart.total') %></span><span><%= formatVND(order.total) %></span></div>
+          </div>
+        </section>
+
+        <section class="track-card" id="complaint">
+          <h2 class="track-card__title"><%= t('track.complaint.title') %></h2>
+          <% if (sent) { %>
+            <div class="track-sent" role="status"><%= t('track.complaint.sent') %></div>
+          <% } else { %>
+            <p class="track-card__muted" style="margin-bottom:16px;"><%= t('track.complaint.intro') %></p>
+            <% if (complaintError) { %><div class="form-error-box" role="alert"><%= complaintError %></div><% } %>
+            <form action="<%= locale === 'en' ? '/en/track/complaint' : '/track/complaint' %>" method="post" class="track__complaint">
+              <input type="hidden" name="code" value="<%= order.order_code %>" />
+              <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="track__hp" />
+              <div class="form-field">
+                <label><%= t('track.complaint.name') %></label>
+                <input type="text" name="customerName" value="<%= form.customerName || '' %>" maxlength="120" required autocomplete="name" />
+              </div>
+              <div class="form-field">
+                <label><%= t('track.complaint.contact') %></label>
+                <input type="text" name="contact" value="<%= form.contact || '' %>" maxlength="160" required autocomplete="email" />
+              </div>
+              <div class="form-field">
+                <label><%= t('track.complaint.reason') %></label>
+                <select name="reason" required>
+                  <option value="" disabled <%= form.reason ? '' : 'selected' %>><%= t('track.complaint.choose') %></option>
+                  <% reasons.forEach(function (r) { %><option value="<%= r %>" <%= form.reason === r ? 'selected' : '' %>><%= t('track.reason.' + r) %></option><% }); %>
+                </select>
+              </div>
+              <div class="form-field">
+                <label><%= t('track.complaint.message') %></label>
+                <textarea name="message" rows="5" maxlength="3000" required><%= form.message || '' %></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary"><%= t('track.complaint.send') %></button>
+            </form>
+          <% } %>
+        </section>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+</div>
+<%- include('partials/scripts') %>
+</body>
+</html>

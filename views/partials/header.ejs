@@ -4,7 +4,7 @@
   function navActive(base) { return navPath === base || navPath.indexOf(base + '/') === 0; }
   var shopActive = navActive('/shop') || navActive('/product');
   var galleryActive = navActive('/lifestyle') || navActive('/archive');
-  var contactActive = navActive('/about') || navActive('/policy') || navActive('/shipping-policy') || navActive('/return-policy');
+  var contactActive = navActive('/about') || navActive('/policy') || navActive('/shipping-policy') || navActive('/return-policy') || navActive('/track');
   var lifeLabel = (typeof lifeTitle !== 'undefined' && lifeTitle) ? lifeTitle : 'Lifestyle';
 %>
 <% if (typeof siteClosedPreview !== 'undefined' && siteClosedPreview) { %>
@@ -47,6 +47,7 @@
         <div class="nav-dd__menu" data-nav-dd-menu>
           <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
           <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
+          <a href="<%= pfx %>/track" class="<%= navActive('/track') ? 'is-active' : '' %>"><%= t('nav.track') %></a>
         </div>
       </div>
     </nav>
@@ -84,6 +85,7 @@
       <div class="mnav-dd__list">
         <a href="<%= pfx %>/about" class="<%= navActive('/about') ? 'is-active' : '' %>"><%= t('nav.about') %></a>
         <a href="<%= pfx %>/policy" class="<%= navActive('/policy') ? 'is-active' : '' %>"><%= t('nav.policy') %></a>
+        <a href="<%= pfx %>/track" class="<%= navActive('/track') ? 'is-active' : '' %>"><%= t('nav.track') %></a>
       </div>
     </div>
   </nav>

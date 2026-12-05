@@ -17,7 +17,7 @@
       <p><strong>Địa chỉ:</strong> <%= order.address %></p>
       <% if (order.note) { %><p><strong>Ghi chú:</strong> <%= order.note %></p><% } %>
       <% var hasDeposit = order.payment_method === 'cod' && Number(order.deposit_amount) > 0; %>
-      <p><strong>Phương thức thanh toán:</strong> <%= order.payment_method === 'cod' ? (hasDeposit ? 'COD — cọc 50% tiền hàng qua QR' : 'COD (đơn cũ, chưa có cọc)') : 'Chuyển khoản QR (100%)' %></p>
+      <p><strong>Phương thức thanh toán:</strong> <%= order.payment_method === 'cod' ? (hasDeposit ? 'COD — cọc 10% tiền hàng qua QR' : 'COD (đơn cũ, chưa có cọc)') : 'Chuyển khoản QR (100%)' %></p>
       <% if (hasDeposit) { %>
         <p><strong>Tiền cọc cần nhận:</strong> <%= formatVND(order.deposit_amount) %> &nbsp;·&nbsp; <strong>Thu khi giao hàng:</strong> <%= formatVND(Math.max(0, order.total - order.deposit_amount)) %></p>
       <% } %>

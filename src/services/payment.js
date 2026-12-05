@@ -1,6 +1,6 @@
 // Every order is paid through a VietQR code:
 //  - vietqr: the customer pays 100% of the order.
-//  - cod:    the customer pays a 50% deposit (on the goods) by QR now, the rest to the courier on delivery.
+//  - cod:    the customer pays a 10% deposit (on the goods) by QR now, the rest to the courier on delivery.
 function listMethods(t) {
   return [
     { key: 'vietqr', label: t('checkout.paymentMethod.vietqr') },
