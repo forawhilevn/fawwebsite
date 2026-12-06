@@ -3945,3 +3945,9 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 
 /* home page: no "low stock" badge on product cards (still shown on the shop and product pages) */
 .page-home .product-card .badge-low-stock { display: none !important; }
+
+/* "low stock" badge is not shown anywhere on the shop (product page, product cards) */
+.badge-low-stock { display: none !important; }
+/* product description bullets: wrapped lines line up under the text, not under the bullet */
+.pdp__rich-list li { position: relative; padding-left: 15px; }
+.pdp__rich-list li::before { position: absolute; left: 0; top: 0; margin-right: 0; }
