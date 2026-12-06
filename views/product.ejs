@@ -19,21 +19,47 @@
     .map(function (line) { return line.trim(); })
     .filter(Boolean);
   var multiVariant = variantData.length > 1;
-  // Description formatting (set in admin): "- " bullet, "# " small heading, **bold**, *italic*.
+  // Description formatting (set in admin): "• " round / "▪ " square / "- " dash bullet, "# " small heading, **bold**, *italic*.
   // Older descriptions without any marker keep the previous look (every line = a bullet).
-  var descRich = descLines.some(function (l) { return /^(- |• |# )/.test(l); });
+  // Bold/italic marks may span several lines (e.g. "**- line 1" ... "- line 5**"): close and reopen them on
+  // every line, and move a mark typed before a bullet/heading prefix to just after it.
+  (function () {
+    var open = { b: false, i: false };
+    descLines = descLines.map(function (l) {
+      var pre = '', m;
+      var lead = '';
+      while ((m = l.match(/^(\*\*|\*)(?=(?:- |• |▪ |# ))/))) { lead += m[1]; l = l.slice(m[1].length); }
+      if ((m = l.match(/^(- |• |▪ |# )/))) { pre = m[1]; l = l.slice(pre.length); }
+      l = lead + l;
+      var startB = open.b, startI = open.i;
+      var nb = (l.match(/\*\*/g) || []).length;
+      var ni = (l.replace(/\*\*/g, '').match(/\*/g) || []).length;
+      if (nb % 2) open.b = !open.b;
+      if (ni % 2) open.i = !open.i;
+      if (startB) l = '**' + l;
+      if (startI) l = '*' + l;
+      if (open.i) l = l + '*';
+      if (open.b) l = l + '**';
+      l = l.replace(/^\*\*\*\*/, '').replace(/\*\*\*\*$/, '');
+      return pre + l;
+    });
+  })();
+  var descRich = descLines.some(function (l) { return /^(- |• |▪ |# )/.test(l) || /\*/.test(l); });
   function descInline(txt) {
     var h = String(txt).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
-    return h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+    return h.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
   }
   var descHtml = '';
   if (descRich) {
     var inList = false;
+    var BULLET = { '•': 'dot', '▪': 'square', '-': 'dash' };
     descLines.forEach(function (l) {
       var m;
-      if ((m = l.match(/^(?:- |• )(.*)$/))) {
-        if (!inList) { descHtml += '<ul class="pdp__rich-list">'; inList = true; }
-        descHtml += '<li>' + descInline(m[1]) + '</li>';
+      if ((m = l.match(/^(-|•|▪) (.*)$/))) {
+        var kind = BULLET[m[1]];
+        if (inList && inList !== kind) { descHtml += '</ul>'; inList = false; }
+        if (!inList) { descHtml += '<ul class="pdp__rich-list pdp__rich-list--' + kind + '">'; inList = kind; }
+        descHtml += '<li>' + descInline(m[2]) + '</li>';
         return;
       }
       if (inList) { descHtml += '</ul>'; inList = false; }

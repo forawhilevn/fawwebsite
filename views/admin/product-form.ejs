@@ -59,7 +59,11 @@
 
         <label>Mô tả (VI)</label>
         <div class="rt-bar" data-rt-for="descriptionVi">
-          <button type="button" data-rt="bullet" title="Đầu dòng (chọn nhiều dòng để gạch đầu dòng cả cụm)">• Đầu dòng</button>
+          <span class="rt-label">Đầu dòng:</span>
+          <button type="button" data-rt="bullet" data-mark="•" title="Đầu dòng chấm tròn (chọn nhiều dòng để áp cho cả cụm)">● Tròn</button>
+          <button type="button" data-rt="bullet" data-mark="▪" title="Đầu dòng ô vuông">■ Vuông</button>
+          <button type="button" data-rt="bullet" data-mark="-" title="Đầu dòng gạch ngang">– Gạch</button>
+          <span class="rt-sep"></span>
           <button type="button" data-rt="bold" title="In đậm (Ctrl+B)"><b>B</b></button>
           <button type="button" data-rt="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button>
           <button type="button" data-rt="heading" title="Tiêu đề nhỏ">Tiêu đề</button>
@@ -69,7 +73,11 @@
 
         <label>Mô tả (EN)</label>
         <div class="rt-bar" data-rt-for="descriptionEn">
-          <button type="button" data-rt="bullet" title="Đầu dòng (chọn nhiều dòng để gạch đầu dòng cả cụm)">• Đầu dòng</button>
+          <span class="rt-label">Đầu dòng:</span>
+          <button type="button" data-rt="bullet" data-mark="•" title="Đầu dòng chấm tròn (chọn nhiều dòng để áp cho cả cụm)">● Tròn</button>
+          <button type="button" data-rt="bullet" data-mark="▪" title="Đầu dòng ô vuông">■ Vuông</button>
+          <button type="button" data-rt="bullet" data-mark="-" title="Đầu dòng gạch ngang">– Gạch</button>
+          <span class="rt-sep"></span>
           <button type="button" data-rt="bold" title="In đậm (Ctrl+B)"><b>B</b></button>
           <button type="button" data-rt="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button>
           <button type="button" data-rt="heading" title="Tiêu đề nhỏ">Tiêu đề</button>
@@ -77,7 +85,7 @@
         </div>
         <textarea name="descriptionEn" class="rt-area" rows="12"><%= product.description_en || '' %></textarea>
 
-        <p class="rt-hint">Mẹo: bấm <b>• Đầu dòng</b> để tạo gạch đầu dòng, dòng không có dấu đầu dòng sẽ hiện là đoạn văn thường. Có thể dùng **chữ đậm**, *chữ nghiêng*. Mô tả cũ (chưa có dấu nào) vẫn hiển thị như trước: mỗi dòng một đầu dòng.</p>
+        <p class="rt-hint">Mẹo: chọn dòng rồi bấm <b>● Tròn</b>, <b>■ Vuông</b> hoặc <b>– Gạch</b> để tạo đầu dòng kiểu đó (bấm lại để bỏ; mỗi dòng có thể khác kiểu), dòng không có dấu đầu dòng sẽ hiện là đoạn văn thường. Có thể dùng **chữ đậm**, *chữ nghiêng*. Mô tả cũ (chưa có dấu nào) vẫn hiển thị như trước: mỗi dòng một đầu dòng.</p>
         <script>
         (function () {
           function lineRange(ta) {
@@ -94,7 +102,8 @@
             ta.dispatchEvent(new Event('input', { bubbles: true }));
             ta.dispatchEvent(new Event('change', { bubbles: true }));
           }
-          var PFX = /^(- |• |# )/;
+          var PFX = /^(- |• |▪ |# )/;
+          var BUL = /^(- |• |▪ )/;
           function lines(ta, fn) {
             var r = lineRange(ta);
             var out = r.text.split('\n').map(fn).join('\n');
@@ -102,6 +111,21 @@
           }
           function wrap(ta, mark) {
             var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
+            // several lines chosen: bold/italic each line on its own (after its bullet/heading mark)
+            if (sel.indexOf('\n') !== -1) {
+              var esc = mark.replace(/\*/g, '\\*');
+              var wrapped = new RegExp('^' + esc + '(.*)' + esc + '$');
+              var ls = sel.split('\n');
+              var body = function (l) { var m = l.match(/^(- |• |▪ |# )?(.*)$/); return { p: m[1] || '', t: m[2] }; };
+              var allOn = ls.every(function (l) { var x = body(l); return !x.t.trim() || (wrapped.test(x.t) && (mark === '**' || !/^\*\*/.test(x.t))); });
+              var out = ls.map(function (l) {
+                var x = body(l);
+                if (!x.t.trim()) return l;
+                if (allOn) return x.p + x.t.replace(wrapped, '$1');
+                return x.p + mark + x.t + mark;
+              }).join('\n');
+              return replaceRange(ta, a, b, out, a, a + out.length);
+            }
             if (sel.length >= mark.length * 2 && sel.indexOf(mark) === 0 && sel.slice(-mark.length) === mark) {
               var inner = sel.slice(mark.length, -mark.length);
               replaceRange(ta, a, b, inner, a, a + inner.length);
@@ -111,14 +135,16 @@
               replaceRange(ta, a, b, mark + sel + mark, a + mark.length, a + mark.length + sel.length);
             }
           }
-          function run(ta, act) {
+          function run(ta, act, mark) {
             if (act === 'bold') return wrap(ta, '**');
             if (act === 'italic') return wrap(ta, '*');
             if (act === 'clear') return lines(ta, function (l) { return l.replace(PFX, '').replace(/\*\*/g, '').replace(/(^|[^*])\*([^*]+)\*/g, '$1$2'); });
             if (act === 'bullet') {
+              // same marker on every chosen line -> remove it; otherwise switch them all to this marker
+              var mk = (mark || '-') + ' ';
               var r = lineRange(ta), ls = r.text.split('\n').filter(function (l) { return l.trim(); });
-              var all = ls.length && ls.every(function (l) { return /^(- |• )/.test(l); });
-              return lines(ta, function (l) { if (!l.trim()) return l; return all ? l.replace(/^(- |• )/, '') : '- ' + l.replace(PFX, ''); });
+              var all = ls.length && ls.every(function (l) { return l.indexOf(mk) === 0; });
+              return lines(ta, function (l) { if (!l.trim()) return l; return all ? l.slice(mk.length) : mk + l.replace(PFX, ''); });
             }
             if (act === 'heading') return lines(ta, function (l) { if (!l.trim()) return l; return /^# /.test(l) ? l.replace(/^# /, '') : '# ' + l.replace(PFX, ''); });
           }
@@ -127,7 +153,7 @@
             if (!ta) return;
             bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
             bar.addEventListener('click', function (e) {
-              var btn = e.target.closest('[data-rt]'); if (btn) run(ta, btn.getAttribute('data-rt'));
+              var btn = e.target.closest('[data-rt]'); if (btn) run(ta, btn.getAttribute('data-rt'), btn.getAttribute('data-mark'));
             });
             ta.addEventListener('keydown', function (e) {
               if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
@@ -137,11 +163,11 @@
               }
               // Enter on a bullet line continues the list; Enter on an empty bullet ends it.
               if (e.key === 'Enter' && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
-                var r = lineRange(ta), m = r.text.match(/^(- |• )(.*)$/);
+                var r = lineRange(ta), m = r.text.match(/^(- |• |▪ )(.*)$/);
                 if (m && ta.selectionStart >= r.s + 2) {
                   e.preventDefault();
                   if (!m[2].trim()) replaceRange(ta, r.s, r.e, '', r.s, r.s);
-                  else replaceRange(ta, ta.selectionStart, ta.selectionStart, '\n- ', ta.selectionStart + 3, ta.selectionStart + 3);
+                  else replaceRange(ta, ta.selectionStart, ta.selectionStart, '\n' + m[1], ta.selectionStart + 3, ta.selectionStart + 3);
                 }
               }
             });

@@ -3918,5 +3918,9 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 .pdp__rich h4:first-child { margin-top: 0; }
 .pdp__rich-list { list-style: none; padding: 0; }
 .pdp__rich-list li::before { content: '\2022'; margin-right: 8px; color: var(--color-fg); }
+.pdp__rich-list--square li::before { content: '\25AA'; }
+.pdp__rich-list--dash li::before { content: '\2013'; }
+.rt-label { align-self: center; font-size: 12px; color: #71717a; margin-right: 2px; }
+.rt-sep { width: 1px; align-self: stretch; background: #d4d4d8; margin: 0 4px; }
 .pdp__rich strong { color: var(--color-fg); font-weight: 700; }
 .pdp__rich em { font-style: italic; }
