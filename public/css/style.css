@@ -3942,3 +3942,6 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
   .site-footer__tagline { text-align: center; }
   .site-footer__meta { align-self: center; justify-content: center; column-gap: 28px; text-align: left; }
 }
+
+/* home page: no "low stock" badge on product cards (still shown on the shop and product pages) */
+.page-home .product-card .badge-low-stock { display: none !important; }
