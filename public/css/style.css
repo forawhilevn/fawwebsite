@@ -3579,10 +3579,10 @@ html.intro-running:not(.intro-revealed) .section__title { animation-play-state: 
 @keyframes policyIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .policy-panel .policy-layout { padding-top: var(--space-6); }
 
-/* phones: sold-out / low-stock badge centred, product area background really fixed */
+/* phones: sold-out badge centred at the top of the card, product area background really fixed */
 @media (max-width: 640px) {
   .product-card__badge {
-    top: auto; right: auto; bottom: var(--space-3); left: 50%; transform: translateX(-50%);
+    top: var(--space-3); right: auto; bottom: auto; left: 50%; transform: translateX(-50%);
     display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 6px 12px; text-align: center; white-space: nowrap;
   }
 }
