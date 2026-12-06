@@ -3949,8 +3949,8 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 .track-steps__dot { background: #4a4a4d; }
 .track-steps__item.is-done .track-steps__dot, .track-steps__item.is-current .track-steps__dot { background: var(--color-red); }
 
-/* footer on phones: closer to both edges; the small link columns are centred (tagline stays as it is) */
+/* footer on phones: 16px side margins; link columns start at the tagline's left edge and end 16px from the right */
 @media (max-width: 640px) {
   .site-footer__top { padding-left: 16px; padding-right: 16px; }
-  .site-footer__meta { width: 100%; justify-content: center; column-gap: 40px; font-size: 13px; }
+  .site-footer__meta { width: 100%; justify-content: space-between; column-gap: 16px; font-size: 13px; }
 }
