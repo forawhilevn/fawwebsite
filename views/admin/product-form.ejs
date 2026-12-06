@@ -58,10 +58,96 @@
         <input type="text" name="sku" value="<%= product.sku || '' %>" />
 
         <label>Mô tả (VI)</label>
-        <textarea name="descriptionVi" rows="3"><%= product.description_vi || '' %></textarea>
+        <div class="rt-bar" data-rt-for="descriptionVi">
+          <button type="button" data-rt="bullet" title="Đầu dòng (chọn nhiều dòng để gạch đầu dòng cả cụm)">• Đầu dòng</button>
+          <button type="button" data-rt="bold" title="In đậm (Ctrl+B)"><b>B</b></button>
+          <button type="button" data-rt="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button>
+          <button type="button" data-rt="heading" title="Tiêu đề nhỏ">Tiêu đề</button>
+          <button type="button" data-rt="clear" title="Xoá định dạng ở dòng đang chọn">Xoá định dạng</button>
+        </div>
+        <textarea name="descriptionVi" class="rt-area" rows="12"><%= product.description_vi || '' %></textarea>
 
         <label>Mô tả (EN)</label>
-        <textarea name="descriptionEn" rows="3"><%= product.description_en || '' %></textarea>
+        <div class="rt-bar" data-rt-for="descriptionEn">
+          <button type="button" data-rt="bullet" title="Đầu dòng (chọn nhiều dòng để gạch đầu dòng cả cụm)">• Đầu dòng</button>
+          <button type="button" data-rt="bold" title="In đậm (Ctrl+B)"><b>B</b></button>
+          <button type="button" data-rt="italic" title="In nghiêng (Ctrl+I)"><i>I</i></button>
+          <button type="button" data-rt="heading" title="Tiêu đề nhỏ">Tiêu đề</button>
+          <button type="button" data-rt="clear" title="Xoá định dạng ở dòng đang chọn">Xoá định dạng</button>
+        </div>
+        <textarea name="descriptionEn" class="rt-area" rows="12"><%= product.description_en || '' %></textarea>
+
+        <p class="rt-hint">Mẹo: bấm <b>• Đầu dòng</b> để tạo gạch đầu dòng, dòng không có dấu đầu dòng sẽ hiện là đoạn văn thường. Có thể dùng **chữ đậm**, *chữ nghiêng*. Mô tả cũ (chưa có dấu nào) vẫn hiển thị như trước: mỗi dòng một đầu dòng.</p>
+        <script>
+        (function () {
+          function lineRange(ta) {
+            var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+            var s = v.lastIndexOf('\n', a - 1) + 1;
+            var e = v.indexOf('\n', b); if (e < 0) e = v.length;
+            return { s: s, e: e, text: v.slice(s, e) };
+          }
+          function replaceRange(ta, s, e, txt, selS, selE) {
+            ta.focus(); ta.setSelectionRange(s, e);
+            var ok = false; try { ok = document.execCommand('insertText', false, txt); } catch (x) {}
+            if (!ok) { ta.value = ta.value.slice(0, s) + txt + ta.value.slice(e); }
+            ta.setSelectionRange(selS, selE);
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            ta.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          var PFX = /^(- |• |# )/;
+          function lines(ta, fn) {
+            var r = lineRange(ta);
+            var out = r.text.split('\n').map(fn).join('\n');
+            replaceRange(ta, r.s, r.e, out, r.s, r.s + out.length);
+          }
+          function wrap(ta, mark) {
+            var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
+            if (sel.length >= mark.length * 2 && sel.indexOf(mark) === 0 && sel.slice(-mark.length) === mark) {
+              var inner = sel.slice(mark.length, -mark.length);
+              replaceRange(ta, a, b, inner, a, a + inner.length);
+            } else if (v.slice(a - mark.length, a) === mark && v.slice(b, b + mark.length) === mark) {
+              replaceRange(ta, a - mark.length, b + mark.length, sel, a - mark.length, a - mark.length + sel.length);
+            } else {
+              replaceRange(ta, a, b, mark + sel + mark, a + mark.length, a + mark.length + sel.length);
+            }
+          }
+          function run(ta, act) {
+            if (act === 'bold') return wrap(ta, '**');
+            if (act === 'italic') return wrap(ta, '*');
+            if (act === 'clear') return lines(ta, function (l) { return l.replace(PFX, '').replace(/\*\*/g, '').replace(/(^|[^*])\*([^*]+)\*/g, '$1$2'); });
+            if (act === 'bullet') {
+              var r = lineRange(ta), ls = r.text.split('\n').filter(function (l) { return l.trim(); });
+              var all = ls.length && ls.every(function (l) { return /^(- |• )/.test(l); });
+              return lines(ta, function (l) { if (!l.trim()) return l; return all ? l.replace(/^(- |• )/, '') : '- ' + l.replace(PFX, ''); });
+            }
+            if (act === 'heading') return lines(ta, function (l) { if (!l.trim()) return l; return /^# /.test(l) ? l.replace(/^# /, '') : '# ' + l.replace(PFX, ''); });
+          }
+          document.querySelectorAll('.rt-bar').forEach(function (bar) {
+            var ta = document.querySelector('textarea[name="' + bar.getAttribute('data-rt-for') + '"]');
+            if (!ta) return;
+            bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            bar.addEventListener('click', function (e) {
+              var btn = e.target.closest('[data-rt]'); if (btn) run(ta, btn.getAttribute('data-rt'));
+            });
+            ta.addEventListener('keydown', function (e) {
+              if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+                var k = e.key.toLowerCase();
+                if (k === 'b') { e.preventDefault(); run(ta, 'bold'); }
+                else if (k === 'i') { e.preventDefault(); run(ta, 'italic'); }
+              }
+              // Enter on a bullet line continues the list; Enter on an empty bullet ends it.
+              if (e.key === 'Enter' && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
+                var r = lineRange(ta), m = r.text.match(/^(- |• )(.*)$/);
+                if (m && ta.selectionStart >= r.s + 2) {
+                  e.preventDefault();
+                  if (!m[2].trim()) replaceRange(ta, r.s, r.e, '', r.s, r.s);
+                  else replaceRange(ta, ta.selectionStart, ta.selectionStart, '\n- ', ta.selectionStart + 3, ta.selectionStart + 3);
+                }
+              }
+            });
+          });
+        })();
+        </script>
 
         <div style="display:flex; gap:16px;">
           <div style="flex:1;">

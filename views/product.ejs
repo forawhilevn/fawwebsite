@@ -19,6 +19,29 @@
     .map(function (line) { return line.trim(); })
     .filter(Boolean);
   var multiVariant = variantData.length > 1;
+  // Description formatting (set in admin): "- " bullet, "# " small heading, **bold**, *italic*.
+  // Older descriptions without any marker keep the previous look (every line = a bullet).
+  var descRich = descLines.some(function (l) { return /^(- |• |# )/.test(l); });
+  function descInline(txt) {
+    var h = String(txt).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+    return h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+  }
+  var descHtml = '';
+  if (descRich) {
+    var inList = false;
+    descLines.forEach(function (l) {
+      var m;
+      if ((m = l.match(/^(?:- |• )(.*)$/))) {
+        if (!inList) { descHtml += '<ul class="pdp__rich-list">'; inList = true; }
+        descHtml += '<li>' + descInline(m[1]) + '</li>';
+        return;
+      }
+      if (inList) { descHtml += '</ul>'; inList = false; }
+      if ((m = l.match(/^# (.*)$/))) descHtml += '<h4>' + descInline(m[1]) + '</h4>';
+      else descHtml += '<p>' + descInline(l) + '</p>';
+    });
+    if (inList) descHtml += '</ul>';
+  }
 %>
 
 <main>
@@ -110,7 +133,9 @@
 
       <% var descLong = descLines.join(' ').length > 260 || descLines.length > 5; %>
       <div class="pdp__desc<%= descLong ? ' is-collapsible' : '' %>" data-desc>
-      <% if (descLines.length > 1) { %>
+      <% if (descRich) { %>
+      <div class="pdp__text pdp__rich"><%- descHtml %></div>
+      <% } else if (descLines.length > 1) { %>
       <ul class="pdp__bullets">
         <% descLines.forEach(function (line) { %><li><%= line %></li><% }); %>
       </ul>

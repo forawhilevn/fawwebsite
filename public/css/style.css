@@ -3903,3 +3903,20 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 /* home: gap sub-banners -> "All products" title = gap title -> product grid */
 .page-home .sub-banners + .section { padding-top: calc(var(--space-7) - 20px); }
 @media (max-width: 640px) { .page-home .sub-banners + .section { padding-top: calc(var(--space-7) - 28px); } }
+
+/* admin: description editor with a small formatting toolbar */
+.admin-form textarea.rt-area { min-height: 260px; line-height: 1.55; resize: vertical; border-top-left-radius: 0; border-top-right-radius: 0; }
+.rt-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin-top: 4px; border: 1px solid #d4d4d8; border-bottom: 0; border-radius: 6px 6px 0 0; background: #f4f4f5; }
+.rt-bar button { padding: 5px 10px; border: 1px solid #d4d4d8; border-radius: 6px; background: #fff; color: #18181b; font-size: 13px; cursor: pointer; }
+.rt-bar button:hover { border-color: #eb252a; color: #eb252a; }
+.rt-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: #71717a; }
+
+/* product page: formatted description (paragraphs, bullets, small headings, bold/italic) */
+.pdp__rich p, .pdp__rich h4, .pdp__rich ul { margin: 0; }
+.pdp__rich p + p, .pdp__rich ul + p, .pdp__rich p + ul, .pdp__rich h4 + p, .pdp__rich h4 + ul { margin-top: 6px; }
+.pdp__rich h4 { margin-top: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--color-fg); }
+.pdp__rich h4:first-child { margin-top: 0; }
+.pdp__rich-list { list-style: none; padding: 0; }
+.pdp__rich-list li::before { content: '\2022'; margin-right: 8px; color: var(--color-fg); }
+.pdp__rich strong { color: var(--color-fg); font-weight: 700; }
+.pdp__rich em { font-style: italic; }
