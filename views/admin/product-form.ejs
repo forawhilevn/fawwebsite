@@ -85,92 +85,135 @@
         </div>
         <textarea name="descriptionEn" class="rt-area" rows="12"><%= product.description_en || '' %></textarea>
 
-        <p class="rt-hint">Mẹo: chọn dòng rồi bấm <b>● Tròn</b>, <b>■ Vuông</b> hoặc <b>– Gạch</b> để tạo đầu dòng kiểu đó (bấm lại để bỏ; mỗi dòng có thể khác kiểu), dòng không có dấu đầu dòng sẽ hiện là đoạn văn thường. Có thể dùng **chữ đậm**, *chữ nghiêng*. Mô tả cũ (chưa có dấu nào) vẫn hiển thị như trước: mỗi dòng một đầu dòng.</p>
+        <p class="rt-hint">Mẹo: bôi đen chữ rồi bấm <b>B</b> (in đậm, Ctrl+B) hoặc <i>I</i> (in nghiêng, Ctrl+I). Chọn dòng rồi bấm <b>● Tròn</b>, <b>■ Vuông</b> hoặc <b>– Gạch</b> để thêm đầu dòng (bấm lại để bỏ). Đang ở dòng có đầu dòng, bấm Enter sẽ tự thêm đầu dòng; Enter ở dòng trống sẽ thoát. Ô soạn hiện đúng như trên trang sản phẩm.</p>
         <script>
+        /* Description editor: what you see is what the product page shows. The hidden textarea keeps the saved
+           text format ("• " / "▪ " / "- " bullets, "# " heading, **bold**, *italic*), so nothing changes on the server. */
         (function () {
-          function lineRange(ta) {
-            var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
-            var s = v.lastIndexOf('\n', a - 1) + 1;
-            var e = v.indexOf('\n', b); if (e < 0) e = v.length;
-            return { s: s, e: e, text: v.slice(s, e) };
+          var MARKS = ['•', '▪', '-', '#'];
+          function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+          function inlineToHtml(t) {
+            return esc(t).replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
           }
-          function replaceRange(ta, s, e, txt, selS, selE) {
-            ta.focus(); ta.setSelectionRange(s, e);
-            var ok = false; try { ok = document.execCommand('insertText', false, txt); } catch (x) {}
-            if (!ok) { ta.value = ta.value.slice(0, s) + txt + ta.value.slice(e); }
-            ta.setSelectionRange(selS, selE);
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
-            ta.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-          var PFX = /^(- |• |▪ |# )/;
-          var BUL = /^(- |• |▪ )/;
-          function lines(ta, fn) {
-            var r = lineRange(ta);
-            var out = r.text.split('\n').map(fn).join('\n');
-            replaceRange(ta, r.s, r.e, out, r.s, r.s + out.length);
-          }
-          function wrap(ta, mark) {
-            var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
-            // several lines chosen: bold/italic each line on its own (after its bullet/heading mark)
-            if (sel.indexOf('\n') !== -1) {
-              var esc = mark.replace(/\*/g, '\\*');
-              var wrapped = new RegExp('^' + esc + '(.*)' + esc + '$');
-              var ls = sel.split('\n');
-              var body = function (l) { var m = l.match(/^(- |• |▪ |# )?(.*)$/); return { p: m[1] || '', t: m[2] }; };
-              var allOn = ls.every(function (l) { var x = body(l); return !x.t.trim() || (wrapped.test(x.t) && (mark === '**' || !/^\*\*/.test(x.t))); });
-              var out = ls.map(function (l) {
-                var x = body(l);
-                if (!x.t.trim()) return l;
-                if (allOn) return x.p + x.t.replace(wrapped, '$1');
-                return x.p + mark + x.t + mark;
-              }).join('\n');
-              return replaceRange(ta, a, b, out, a, a + out.length);
-            }
-            if (sel.length >= mark.length * 2 && sel.indexOf(mark) === 0 && sel.slice(-mark.length) === mark) {
-              var inner = sel.slice(mark.length, -mark.length);
-              replaceRange(ta, a, b, inner, a, a + inner.length);
-            } else if (v.slice(a - mark.length, a) === mark && v.slice(b, b + mark.length) === mark) {
-              replaceRange(ta, a - mark.length, b + mark.length, sel, a - mark.length, a - mark.length + sel.length);
-            } else {
-              replaceRange(ta, a, b, mark + sel + mark, a + mark.length, a + mark.length + sel.length);
-            }
-          }
-          function run(ta, act, mark) {
-            if (act === 'bold') return wrap(ta, '**');
-            if (act === 'italic') return wrap(ta, '*');
-            if (act === 'clear') return lines(ta, function (l) { return l.replace(PFX, '').replace(/\*\*/g, '').replace(/(^|[^*])\*([^*]+)\*/g, '$1$2'); });
-            if (act === 'bullet') {
-              // same marker on every chosen line -> remove it; otherwise switch them all to this marker
-              var mk = (mark || '-') + ' ';
-              var r = lineRange(ta), ls = r.text.split('\n').filter(function (l) { return l.trim(); });
-              var all = ls.length && ls.every(function (l) { return l.indexOf(mk) === 0; });
-              return lines(ta, function (l) { if (!l.trim()) return l; return all ? l.slice(mk.length) : mk + l.replace(PFX, ''); });
-            }
-            if (act === 'heading') return lines(ta, function (l) { if (!l.trim()) return l; return /^# /.test(l) ? l.replace(/^# /, '') : '# ' + l.replace(PFX, ''); });
-          }
-          document.querySelectorAll('.rt-bar').forEach(function (bar) {
-            var ta = document.querySelector('textarea[name="' + bar.getAttribute('data-rt-for') + '"]');
-            if (!ta) return;
-            bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
-            bar.addEventListener('click', function (e) {
-              var btn = e.target.closest('[data-rt]'); if (btn) run(ta, btn.getAttribute('data-rt'), btn.getAttribute('data-mark'));
+          // same clean-up as the product page: marks spanning several lines become per-line marks
+          function normalise(lines) {
+            var open = { b: false, i: false };
+            return lines.map(function (l) {
+              var pre = '', m, lead = '';
+              while ((m = l.match(/^(\*\*|\*)(?=(?:- |• |▪ |# ))/))) { lead += m[1]; l = l.slice(m[1].length); }
+              if ((m = l.match(/^(- |• |▪ |# )/))) { pre = m[1]; l = l.slice(pre.length); }
+              l = lead + l;
+              var sb = open.b, si = open.i;
+              if ((l.match(/\*\*/g) || []).length % 2) open.b = !open.b;
+              if ((l.replace(/\*\*/g, '').match(/\*/g) || []).length % 2) open.i = !open.i;
+              if (sb) l = '**' + l; if (si) l = '*' + l;
+              if (open.i) l += '*'; if (open.b) l += '**';
+              return pre + l.replace(/^\*\*\*\*/, '').replace(/\*\*\*\*$/, '');
             });
-            ta.addEventListener('keydown', function (e) {
+          }
+          function textToHtml(text) {
+            var lines = normalise(String(text || '').replace(/\r/g, '').split('\n'));
+            return lines.map(function (l) {
+              var m = l.match(/^(- |• |▪ |# )(.*)$/), mark = m ? m[1].trim() : '', body = m ? m[2] : l;
+              return '<div' + (mark ? ' data-mark="' + mark + '"' : '') + '>' + (body ? inlineToHtml(body) : '<br>') + '</div>';
+            }).join('');
+          }
+          function inlineToText(node, st) {
+            var out = '';
+            node.childNodes.forEach(function (n) {
+              if (n.nodeType === 3) { out += n.nodeValue.replace(/ /g, ' ').replace(/\n/g, ' '); return; }
+              if (n.nodeType !== 1 || n.nodeName === 'BR') return;
+              var fw = n.style && n.style.fontWeight, fs = n.style && n.style.fontStyle;
+              var b = /^(B|STRONG)$/.test(n.nodeName) || fw === 'bold' || +fw >= 600;
+              var i = /^(I|EM)$/.test(n.nodeName) || fs === 'italic';
+              var inner = inlineToText(n, { b: st.b || b, i: st.i || i });
+              if (!inner.trim()) { out += inner; return; }
+              var mk = (b && !st.b ? '**' : '') + (i && !st.i ? '*' : '');
+              var lead = inner.match(/^\s*/)[0], trail = inner.match(/\s*$/)[0];
+              out += lead + mk + inner.trim() + mk.split('').reverse().join('') + trail;
+            });
+            return out;
+          }
+          function blocks(ed) {
+            var list = [], loose = null;
+            ed.childNodes.forEach(function (n) {
+              if (n.nodeType === 1 && /^(DIV|P|H\d|LI)$/.test(n.nodeName)) { loose = null; list.push(n); return; }
+              if (!loose) { loose = document.createElement('div'); list.push(loose); }
+              loose.appendChild(n.cloneNode(true));
+            });
+            return list;
+          }
+          function htmlToText(ed) {
+            return blocks(ed).map(function (d) {
+              var mark = d.getAttribute && d.getAttribute('data-mark');
+              var t = inlineToText(d, { b: false, i: false }).replace(/\s+$/, '');
+              return (mark && MARKS.indexOf(mark) !== -1 ? mark + ' ' : '') + t;
+            }).join('\n').replace(/\n+$/, '');
+          }
+          function selectedBlocks(ed) {
+            var sel = window.getSelection();
+            if (!sel.rangeCount) return [];
+            var r = sel.getRangeAt(0);
+            return Array.prototype.filter.call(ed.children, function (d) { return r.intersectsNode(d); });
+          }
+          function setup(ta, bar) {
+            var ed = document.createElement('div');
+            ed.className = 'rt-editor';
+            ed.contentEditable = 'true';
+            ed.innerHTML = textToHtml(ta.value) || '<div><br></div>';
+            ta.style.display = 'none';
+            ta.parentNode.insertBefore(ed, ta);
+            var sync = function () { ta.value = htmlToText(ed); };
+            try { document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (x) {}
+            ed.addEventListener('input', function () {
+              // keep every line inside its own <div>
+              if (!ed.firstElementChild || Array.prototype.some.call(ed.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) {
+                var html = blocks(ed).map(function (d) { return d.outerHTML; }).join('');
+                ed.innerHTML = html || '<div><br></div>';
+              }
+              sync();
+            });
+            ed.addEventListener('paste', function (e) {
+              e.preventDefault();
+              var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+              document.execCommand('insertText', false, t);
+            });
+            ed.addEventListener('keydown', function (e) {
               if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
                 var k = e.key.toLowerCase();
-                if (k === 'b') { e.preventDefault(); run(ta, 'bold'); }
-                else if (k === 'i') { e.preventDefault(); run(ta, 'italic'); }
+                if (k === 'b' || k === 'i') { e.preventDefault(); document.execCommand(k === 'b' ? 'bold' : 'italic'); sync(); return; }
               }
-              // Enter on a bullet line continues the list; Enter on an empty bullet ends it.
-              if (e.key === 'Enter' && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
-                var r = lineRange(ta), m = r.text.match(/^(- |• |▪ )(.*)$/);
-                if (m && ta.selectionStart >= r.s + 2) {
-                  e.preventDefault();
-                  if (!m[2].trim()) replaceRange(ta, r.s, r.e, '', r.s, r.s);
-                  else replaceRange(ta, ta.selectionStart, ta.selectionStart, '\n' + m[1], ta.selectionStart + 3, ta.selectionStart + 3);
+              if (e.key === 'Enter' && !e.shiftKey) {
+                var bl = selectedBlocks(ed);
+                if (bl.length === 1 && bl[0].getAttribute('data-mark') && !bl[0].textContent.trim()) {
+                  e.preventDefault(); bl[0].removeAttribute('data-mark'); sync();
                 }
               }
             });
+            bar.addEventListener('mousedown', function (e) { if (e.target.closest('[data-rt]')) e.preventDefault(); });
+            bar.addEventListener('click', function (e) {
+              var btn = e.target.closest('[data-rt]');
+              if (!btn) return;
+              var act = btn.getAttribute('data-rt');
+              ed.focus();
+              if (act === 'bold' || act === 'italic') { document.execCommand(act); sync(); return; }
+              var bl = selectedBlocks(ed);
+              if (!bl.length) return;
+              if (act === 'bullet' || act === 'heading') {
+                var mk = act === 'heading' ? '#' : btn.getAttribute('data-mark');
+                var all = bl.every(function (d) { return d.getAttribute('data-mark') === mk; });
+                bl.forEach(function (d) { if (all) d.removeAttribute('data-mark'); else d.setAttribute('data-mark', mk); });
+              } else if (act === 'clear') {
+                bl.forEach(function (d) { d.removeAttribute('data-mark'); d.textContent = d.textContent; if (!d.textContent) d.innerHTML = '<br>'; });
+              }
+              sync();
+            });
+            var form = ta.form;
+            if (form) form.addEventListener('submit', sync);
+          }
+          document.querySelectorAll('.rt-bar').forEach(function (bar) {
+            var ta = document.querySelector('textarea[name="' + bar.getAttribute('data-rt-for') + '"]');
+            if (ta) setup(ta, bar);
           });
         })();
         </script>
