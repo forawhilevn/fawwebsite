@@ -163,7 +163,13 @@
             ed.innerHTML = textToHtml(ta.value) || '<div><br></div>';
             ta.style.display = 'none';
             ta.parentNode.insertBefore(ed, ta);
-            var sync = function () { ta.value = htmlToText(ed); };
+            // copy into the hidden textarea and tell the page it changed, so "Lưu toàn bộ trang" also saves it
+            var sync = function () {
+              var v = htmlToText(ed);
+              if (v === ta.value) return;
+              ta.value = v;
+              ta.dispatchEvent(new Event('input', { bubbles: true }));
+            };
             try { document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (x) {}
             ed.addEventListener('input', function () {
               // keep every line inside its own <div>
