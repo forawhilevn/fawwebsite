@@ -3951,3 +3951,7 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 /* product description bullets: wrapped lines line up under the text, not under the bullet */
 .pdp__rich-list li { position: relative; padding-left: 15px; }
 .pdp__rich-list li::before { position: absolute; left: 0; top: 0; margin-right: 0; }
+
+/* track steps: inactive dot is solid so the connector line does not show through it */
+.track-steps__dot { background: #4a4a4d; }
+.track-steps__item.is-done .track-steps__dot, .track-steps__item.is-current .track-steps__dot { background: var(--color-red); }
