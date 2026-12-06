@@ -3936,13 +3936,6 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
 .rt-editor > div[data-mark="-"]::before { content: '\2013'; }
 .rt-editor > div[data-mark="#"] { padding-left: 0; font-weight: 700; letter-spacing: .08em; font-size: 12px; text-transform: uppercase; margin-top: 8px; }
 
-/* footer on phones: tagline centred, the two link columns centred under it */
-@media (max-width: 640px) {
-  .site-footer__top { align-items: center; text-align: center; }
-  .site-footer__tagline { text-align: center; }
-  .site-footer__meta { align-self: center; justify-content: center; column-gap: 28px; text-align: left; }
-}
-
 /* home page: no "low stock" badge on product cards (still shown on the shop and product pages) */
 .page-home .product-card .badge-low-stock { display: none !important; }
 
