@@ -159,6 +159,7 @@ router.post('/khuyen-mai/:id/an-hien', promoController.togglePromo);
 router.post('/khuyen-mai/:id/xoa', promoController.deletePromo);
 
 router.get('/chinh-sach', pageAdminController.listPages);
+router.post('/chinh-sach/thu-tu', pageAdminController.savePolicyOrder);
 router.get('/chinh-sach/moi', pageAdminController.showForm);
 router.post('/chinh-sach/moi', uploadPageImage.single('image'), pageAdminController.savePage);
 router.get('/chinh-sach/:slug/sua', pageAdminController.showForm);

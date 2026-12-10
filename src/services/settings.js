@@ -33,7 +33,9 @@ const DEFAULTS = {
   lifestyle_menu_vi: 'Lifestyle',
   lifestyle_menu_en: 'Lifestyle',
   lifestyle_title_vi: 'Lifestyle',
-  lifestyle_title_en: 'Lifestyle'
+  lifestyle_title_en: 'Lifestyle',
+  // order of the two tabs on the Policy page (first one opens by default)
+  policy_order: 'shipping,return'
 };
 
 let tableReady = false;

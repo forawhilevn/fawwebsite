@@ -2,6 +2,15 @@ const lookbookLibrary = require('../services/lookbookLibrary');
 const pageController = require('./pageController');
 const lifestyle = require('../services/lifestyle');
 const pagesService = require('../services/pages');
+const settings = require('../services/settings');
+
+const POLICY_KEYS = ['shipping', 'return'];
+// order chosen in admin ("shipping,return" or "return,shipping"); anything odd falls back to shipping first
+function policyOrder(value) {
+  const list = String(value || '').split(',').map((s) => s.trim()).filter((k) => POLICY_KEYS.includes(k));
+  POLICY_KEYS.forEach((k) => { if (!list.includes(k)) list.push(k); });
+  return list.filter((k, i) => list.indexOf(k) === i);
+}
 
 async function showArchive(req, res, next) {
   try {
@@ -80,11 +89,13 @@ async function policyPart(slug, en) {
 async function showPolicy(req, res, next) {
   try {
     const en = res.locals.locale === 'en';
-    const [ret, ship] = await Promise.all([policyPart('return-policy', en), policyPart('shipping-policy', en)]);
+    const [ret, ship, cfg] = await Promise.all([policyPart('return-policy', en), policyPart('shipping-policy', en), settings.getAll()]);
+    const order = policyOrder(cfg.policy_order);
     res.render('policy', {
       title: `${res.locals.t('nav.policy')} — FOR A WHILE`,
       bodyClass: 'page-policy',
-      activeTab: req.query.tab === 'shipping' ? 'shipping' : 'return',
+      order,
+      activeTab: order.includes(req.query.tab) ? req.query.tab : order[0],
       parts: {
         return: { label: res.locals.t('policy.tabReturn'), html: ret.html, image: ret.image },
         shipping: { label: res.locals.t('policy.tabShipping'), html: ship.html, image: ship.image }
@@ -109,5 +120,6 @@ module.exports = {
   showShippingPolicy,
   showReturnPolicy,
   showPolicy,
-  showContact
+  showContact,
+  policyOrder
 };

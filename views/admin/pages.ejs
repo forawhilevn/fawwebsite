@@ -14,6 +14,28 @@
     <% if (saved) { %><p style="background:#dcfce7; color:#166534; padding:10px 14px; border-radius:6px;">Đã lưu.</p><% } %>
 
     <div class="admin-card">
+      <h2 class="admin-card__title">Thứ tự trên trang Chính sách <span><a href="/policy" target="_blank">/policy</a></span></h2>
+      <p style="font-size:13px; color:#71717a; margin-top:0;">Tab đứng trước sẽ được mở sẵn khi khách vào trang Chính sách (link "Xem chính sách" ở footer, menu Liên hệ → Chính sách).</p>
+      <% var POLICY_LABEL = { shipping: 'Chính sách vận chuyển', 'return': 'Chính sách đổi trả' }; %>
+      <ol class="policy-order">
+        <% policyOrder.forEach(function (key, i) { %>
+          <li>
+            <span class="policy-order__num"><%= i + 1 %></span>
+            <strong><%= POLICY_LABEL[key] %></strong>
+            <% if (i > 0) { %>
+            <form action="/admin/chinh-sach/thu-tu" method="post" style="margin:0 0 0 auto;">
+              <input type="hidden" name="first" value="<%= key %>" />
+              <button type="submit" class="admin-btn admin-btn--outline" style="padding:4px 10px;">↑ Đưa lên đầu</button>
+            </form>
+            <% } else { %>
+            <span class="policy-order__tag">Hiện trước</span>
+            <% } %>
+          </li>
+        <% }); %>
+      </ol>
+    </div>
+
+    <div class="admin-card">
       <h2 class="admin-card__title">Trang có sẵn <span>Sửa nội dung tiếng Việt và tiếng Anh riêng</span></h2>
       <table class="admin-table">
         <thead><tr><th>Trang</th><th>Nội dung</th><th>Thao tác</th></tr></thead>

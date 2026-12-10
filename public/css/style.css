@@ -3954,3 +3954,9 @@ p, li, label, .btn, .track-card p, .order-confirmation p { text-wrap: pretty; }
   .site-footer__top { padding-left: 16px; padding-right: 16px; }
   .site-footer__meta { width: 100%; justify-content: space-between; column-gap: 16px; font-size: 13px; }
 }
+
+/* admin: order of the tabs on the Policy page */
+.policy-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 560px; }
+.policy-order li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #e4e4e7; border-radius: 8px; background: #fafafa; }
+.policy-order__num { width: 24px; height: 24px; border-radius: 50%; background: #18181b; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.policy-order__tag { margin-left: auto; font-size: 12px; font-weight: 700; color: #eb252a; }

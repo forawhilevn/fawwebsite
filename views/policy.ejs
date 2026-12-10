@@ -11,13 +11,13 @@
 <main>
   <div class="page-shell--light" data-policy-tabs>
     <div class="policy-tabs" role="tablist" aria-label="<%= t('policy.tabsLabel') %>">
-      <% ['return', 'shipping'].forEach(function (key, i) { %>
+      <% order.forEach(function (key, i) { %>
         <% if (i) { %><span class="policy-tabs__sep" aria-hidden="true">|</span><% } %>
         <button type="button" role="tab" class="policy-tab<%= activeTab === key ? ' is-active' : '' %>" data-policy-tab="<%= key %>" aria-selected="<%= activeTab === key ? 'true' : 'false' %>"><%= parts[key].label %></button>
       <% }); %>
     </div>
 
-    <% ['return', 'shipping'].forEach(function (key) { %>
+    <% order.forEach(function (key) { %>
     <section class="policy-panel<%= activeTab === key ? ' is-active' : '' %>" data-policy-panel="<%= key %>" role="tabpanel"<%= activeTab === key ? '' : ' hidden' %>>
       <div class="policy-layout">
         <div class="policy-content">

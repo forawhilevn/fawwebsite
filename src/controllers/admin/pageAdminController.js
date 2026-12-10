@@ -3,6 +3,8 @@ const storage = require('../../utils/storage');
 const path = require('path');
 const db = require('../../db');
 const pages = require('../../services/pages');
+const settings = require('../../services/settings');
+const { policyOrder } = require('../pagesController');
 const { sanitizeHtml } = require('../../utils/sanitize');
 
 function removeUploaded(url) {
@@ -29,8 +31,10 @@ async function listPages(req, res, next) {
       edited: !!(bySlug.get(slug) && (bySlug.get(slug).content_vi || bySlug.get(slug).content_en)),
       url: slug === 'about' ? '/about' : '/' + slug
     }));
+    const cfg = await settings.getAll();
     res.render('admin/pages', {
       title: 'Trang chính sách - FAW Admin',
+      policyOrder: policyOrder(cfg.policy_order),
       system,
       custom: rows.filter((r) => !r.is_system),
       saved: req.query.saved || null
@@ -148,4 +152,15 @@ async function deletePage(req, res, next) {
   }
 }
 
-module.exports = { listPages, showForm, savePage, resetPage, deletePage };
+// Policy page: which tab comes first (body.first = 'shipping' | 'return')
+async function savePolicyOrder(req, res, next) {
+  try {
+    const first = req.body.first === 'return' ? 'return' : 'shipping';
+    await settings.setMany({ policy_order: first === 'return' ? 'return,shipping' : 'shipping,return' });
+    res.redirect('/admin/chinh-sach?saved=1');
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listPages, showForm, savePage, resetPage, deletePage, savePolicyOrder };
