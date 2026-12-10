@@ -11,16 +11,10 @@ function fail(res, status, error) {
   return res.status(status).json({ ok: false, error });
 }
 
+const { listLookbookFiles, markLookbookManaged } = require('../../utils/assets');
+
 function listFiles(slug) {
-  const names = new Set();
-  [storage.STORAGE_DIR, storage.PUBLIC_DIR].forEach((base) => {
-    try {
-      fs.readdirSync(path.join(base, 'images', 'lookbook', slug)).forEach((f) => {
-        if (IMG.test(f)) names.add(f);
-      });
-    } catch (err) { /* folder does not exist yet */ }
-  });
-  return Array.from(names);
+  return listLookbookFiles(slug);
 }
 
 // legacy: plain form post (kept so old pages keep working)
@@ -42,7 +36,15 @@ async function deleteImage(req, res, next) {
     const filename = path.basename(req.params.filename);
     const filePath = path.join(LOOKBOOK_DIR, product.slug, filename);
     if (filePath.startsWith(path.join(LOOKBOOK_DIR, product.slug))) {
+      // keep the other shipped photos: copy them into storage before storage becomes the whole list
+      const keep = listFiles(product.slug).filter((n) => n !== filename);
       storage.remove('/images/lookbook/' + product.slug + '/' + filename);
+      keep.forEach((n) => {
+        const to = path.join(LOOKBOOK_DIR, product.slug, n);
+        const from = path.join(storage.PUBLIC_DIR, 'images', 'lookbook', product.slug, n);
+        if (!fs.existsSync(to) && fs.existsSync(from)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); }
+      });
+      markLookbookManaged(product.slug);
     }
 
     res.redirect('/admin/san-pham/' + product.id + '/sua');
@@ -88,6 +90,8 @@ async function saveOrder(req, res) {
     const dir = path.join(LOOKBOOK_DIR, product.slug);
 
     remove.forEach((name) => storage.remove('/images/lookbook/' + product.slug + '/' + name));
+    // from now on the storage folder is the whole list (shipped copies in public/ are ignored)
+    markLookbookManaged(product.slug);
 
     fs.mkdirSync(dir, { recursive: true });
     const publicDir = path.join(storage.PUBLIC_DIR, 'images', 'lookbook', product.slug);

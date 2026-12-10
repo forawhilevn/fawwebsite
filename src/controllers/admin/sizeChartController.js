@@ -40,6 +40,7 @@ function uploadSizeChart(req, res) {
         return res.redirect('/admin/san-pham/' + product.id + '/sua');
       }
       removeAll(product.slug);
+      try { fs.unlinkSync(path.join(DIR, product.slug + '.removed')); } catch (e) { /* no marker */ }
       const ext = path.extname(req.file.filename).toLowerCase();
       fs.renameSync(req.file.path, path.join(DIR, product.slug + ext));
       res.redirect('/admin/san-pham/' + product.id + '/sua');
@@ -54,6 +55,8 @@ async function deleteSizeChart(req, res, next) {
     const product = await db('products').where({ id: req.params.id }).first();
     if (!product) return res.redirect('/admin/san-pham');
     removeAll(product.slug);
+    // remember the deletion, otherwise the copy shipped with the app would show again after a deploy
+    try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, product.slug + '.removed'), ''); } catch (e) { /* best effort */ }
     res.redirect('/admin/san-pham/' + product.id + '/sua');
   } catch (err) {
     next(err);
