@@ -22,6 +22,7 @@
         <p><strong>Tiền cọc cần nhận:</strong> <%= formatVND(order.deposit_amount) %> &nbsp;·&nbsp; <strong>Thu khi giao hàng:</strong> <%= formatVND(Math.max(0, order.total - order.deposit_amount)) %></p>
       <% } %>
       <p><strong>Trạng thái thanh toán<%= hasDeposit ? ' (paid = đã nhận cọc)' : '' %>:</strong> <span class="admin-badge admin-badge--<%= order.payment_status %>"><%= order.payment_status %></span></p>
+      <p><strong>Nguồn đơn:</strong> <% if (order.utm_source) { %><%= order.utm_source %><% if (order.utm_medium) { %> / <%= order.utm_medium %><% } %><% if (order.utm_campaign) { %> — chiến dịch: <%= order.utm_campaign %><% } %><% if (order.utm_content) { %> — nội dung: <%= order.utm_content %><% } %><% if (order.utm_term) { %> — từ khoá: <%= order.utm_term %><% } %><% } else { %>Trực tiếp / không rõ (khách vào web không qua link có UTM)<% } %></p>
     </div>
 
     <div class="admin-card">

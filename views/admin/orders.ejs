@@ -13,7 +13,7 @@
     <h1>Đơn hàng</h1>
     <div class="admin-card">
       <table class="admin-table">
-        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>SĐT</th><th>Tổng tiền</th><th>Thanh toán</th><th>PT thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>SĐT</th><th>Tổng tiền</th><th>Thanh toán</th><th>PT thanh toán</th><th>Nguồn</th><th>Trạng thái</th><th></th></tr></thead>
         <tbody>
           <% orders.forEach(function(order) { %>
             <tr>
@@ -23,12 +23,13 @@
               <td><%= formatVND(order.total) %></td>
               <td><span class="admin-badge admin-badge--<%= order.payment_status %>"><%= order.payment_status %></span></td>
               <td><%= order.payment_method === 'cod' ? (Number(order.deposit_amount) > 0 ? 'COD · cọc ' + formatVND(order.deposit_amount) : 'COD') : 'QR 100%' %></td>
+              <td><%= order.utm_source ? (order.utm_source + (order.utm_campaign ? ' / ' + order.utm_campaign : '')) : 'Trực tiếp' %></td>
               <td><span class="admin-badge admin-badge--<%= order.status %>"><%= order.status %></span></td>
               <td><a href="/admin/don-hang/<%= order.id %>">Chi tiết</a></td>
             </tr>
           <% }); %>
           <% if (orders.length === 0) { %>
-            <tr><td colspan="8">Chưa có đơn hàng nào.</td></tr>
+            <tr><td colspan="9">Chưa có đơn hàng nào.</td></tr>
           <% } %>
         </tbody>
       </table>

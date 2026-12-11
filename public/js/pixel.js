@@ -3,6 +3,18 @@
 (function () {
   if (/^\/(en\/)?admin(\/|$)/.test(location.pathname)) return;
 
+  // Where did this visitor come from? Remember the ad link's UTM tags (or Facebook's click id) in a cookie for
+  // 7 days; checkout stores it on the order and only the admin can see it.
+  (function captureSource() {
+    try {
+      var q = new URLSearchParams(location.search), keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'], vals = [], any = false;
+      keys.forEach(function (k) { var v = (q.get(k) || '').trim().slice(0, 100); if (v) any = true; vals.push(v); });
+      if (!any && q.get('fbclid')) { vals[0] = 'facebook'; vals[1] = 'fbclid'; any = true; }
+      if (!any) return;
+      document.cookie = 'faw_utm=' + encodeURIComponent(vals.join('|')) + '; max-age=' + (7 * 86400) + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) {}
+  })();
+
   function track(name, data, eventId) {
     if (!window.fbq) return;
     try {

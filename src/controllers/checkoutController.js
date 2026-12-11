@@ -7,7 +7,17 @@ const pricingService = require('../services/pricing');
 const { ensurePromoSchema } = require('../services/promoSchema');
 const { generateOrderCode } = require('../utils/format');
 const mailer = require('../services/mailer');
-const { ensureOrderDepositSchema } = require('../services/orderSchema');
+const { ensureOrderDepositSchema, ensureOrderUtmSchema } = require('../services/orderSchema');
+
+// UTM tags saved in the visitor's cookie by /js/pixel.js: source|medium|campaign|content|term
+function readUtm(req) {
+  const m = /(?:^|;\s*)faw_utm=([^;]*)/.exec(req.headers.cookie || '');
+  if (!m) return {};
+  let parts = [];
+  try { parts = decodeURIComponent(m[1]).split('|'); } catch (e) { return {}; }
+  const clean = (v) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 100) || null;
+  return { utm_source: clean(parts[0]), utm_medium: clean(parts[1]), utm_campaign: clean(parts[2]), utm_content: clean(parts[3]), utm_term: clean(parts[4]) };
+}
 
 async function showCheckout(req, res, next) {
   try {
@@ -65,6 +75,8 @@ async function submitOrder(req, res, next) {
   try {
     await ensurePromoSchema();
     await ensureOrderDepositSchema();
+    let utm = {};
+    try { await ensureOrderUtmSchema(); utm = readUtm(req); } catch (e) { utm = {}; }
     const cart = await cartService.getCartDetails(req, res.locals.locale);
     if (cart.items.length === 0) {
       return res.redirect('/cart');
@@ -122,7 +134,8 @@ async function submitOrder(req, res, next) {
         promo_note: pricing.note || null,
         total: pricing.total,
         deposit_amount: req.body.paymentMethod === 'cod' ? pricing.deposit : 0,
-        locale: res.locals.locale
+        locale: res.locals.locale,
+        ...utm
       })
       .returning('id');
     const insertedOrderId = typeof orderId === 'object' ? orderId.id : orderId;

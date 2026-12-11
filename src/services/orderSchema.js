@@ -77,4 +77,22 @@ function ensureComplaintSchema() {
   return complaintReady;
 }
 
-module.exports = { ensureOrderDepositSchema, ensureOrderShippingSchema, ensureComplaintSchema };
+// Which ad / link the customer came from (UTM tags saved by /js/pixel.js). Only shown in the admin.
+let utmReady = null;
+function ensureOrderUtmSchema() {
+  if (!utmReady) {
+    utmReady = db.schema.hasColumn('orders', 'utm_source').then((has) => {
+      if (has) return null;
+      return db.schema.alterTable('orders', (t) => {
+        t.string('utm_source', 100).nullable();
+        t.string('utm_medium', 100).nullable();
+        t.string('utm_campaign', 100).nullable();
+        t.string('utm_content', 100).nullable();
+        t.string('utm_term', 100).nullable();
+      });
+    }).catch((err) => { utmReady = null; throw err; });
+  }
+  return utmReady;
+}
+
+module.exports = { ensureOrderDepositSchema, ensureOrderShippingSchema, ensureComplaintSchema, ensureOrderUtmSchema };
