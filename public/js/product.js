@@ -607,6 +607,7 @@
 
     runCartAction(root, root.getAttribute('data-add-url'), v.id, true, function () {
       setSheet(false);
+      try { document.dispatchEvent(new CustomEvent('faw:addtocart', { detail: { root: root, variantId: v.id } })); } catch (err) {}
     });
   });
 

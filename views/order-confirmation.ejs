@@ -9,6 +9,7 @@
 <%- include('partials/header') %>
 
 <main>
+  <span hidden data-pixel-purchase="<%= order.order_code %>" data-pixel-value="<%= Number(order.total) || 0 %>"></span>
   <div class="page-shell page-shell--light">
     <div class="container order-confirmation">
       <% var _w = String(t('order.confirmationTitle')).trim().split(/\s+/); var _h = Math.ceil(_w.length / 2); %>
